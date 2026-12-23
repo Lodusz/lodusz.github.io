@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maxim Mindavletov — разработчик на Go и Java</title>
+<meta name="description" content="Maxim Mindavletov, разработчик в 2ГИС. Высоконагруженные приложения, Go и Java. Опыт работы, проекты и контакты.">
+<link rel="icon" href="pc.png"><link rel="stylesheet" href="style.css">
+<script defer src="icons.js"></script><script defer src="main.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="metal" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset=".46" stop-color="#edf0f9"/><stop offset="1" stop-color="#95a7c5"/></linearGradient>
+<linearGradient id="blue" x2=".4" y2="1"><stop stop-color="#0643bf"/><stop offset=".7" stop-color="#1cb9f3"/><stop offset="1" stop-color="#1568ca"/></linearGradient>
+<linearGradient id="yellow" x2=".25" y2="1"><stop stop-color="#fff6ac"/><stop offset=".7" stop-color="#ffd44f"/><stop offset="1" stop-color="#f6ae22"/></linearGradient>
+</defs></svg>
+<div id="sky"></div>
+<nav id="shortcuts" aria-label="Рабочий стол"></nav>
+<main>
+<section id="about" aria-label="Обо мне">
+<article class="window" data-icon="pc" data-title="Обо мне">
+<div class="inside">
+<div class="intro">
+<div class="bio">
+<h1><span>Привет, я</span> Maxim<br>Mindavletov<i></i></h1>
+<p>Пишу на Go и Java. В 2ГИС работаю с высоконагруженными приложениями.</p>
+<div class="buttons"><button data-go="projects" class="xp primary"><b data-icon="folder"></b>Мои проекты</button><button class="xp" data-popup="skills"><b data-icon="file"></b>Опыт и навыки</button></div>
+</div>
+<button id="computer" title="Включить заставку" aria-label="Включить заставку со звёздами"><img src="pc.png" alt="Улыбающийся ретрокомпьютер с клавиатурой и горшком зелени"></button>
+</div>
+</div>
+</article>
+<button class="cue" data-go="projects"><i></i>Листай вниз</button>
+</section>
+<section id="projects" aria-label="Проекты">
+<article class="window" data-icon="folder" data-title="Мои проекты">
+<div class="inside">
+<div class="address"><span>Адрес</span><div><b data-icon="folder"></b><span id="path"></span></div></div>
+<div class="explorer">
+<nav id="files" aria-label="Выбрать проект"></nav><div id="preview" aria-live="polite"></div>
+</div>
+<div class="status"><a href="https://github.com/Lodusz?tab=repositories" target="_blank" rel="noopener">Все репозитории на GitHub</a><button data-go="contacts">Контакты</button></div>
+</div>
+</article>
+<button class="cue" data-go="contacts"><i></i>Контакты</button>
+</section>
+<section id="contacts" aria-label="Контакты">
+<article class="window" data-icon="mail" data-title="Контакты">
+<div class="inside contact">
+<b data-icon="mail"></b><div><h2>На связи</h2>
+<p>Напиши мне в Telegram</p><div class="field">@continuzzz</div>
+<div class="buttons"><a class="xp primary" href="https://t.me/continuzzz" target="_blank" rel="noopener"><b data-icon="telegram"></b>Открыть Telegram</a><button class="xp" id="copy">Скопировать ник</button></div>
+</div></div></article>
+<button class="cue" data-go="about">Вернуться наверх</button>
+</section>
+</main>
+<aside id="popup" class="window" hidden></aside>
+<div id="startMenu" hidden><div class="user"><img src="pc.png" alt="">Maxim Mindavletov</div><div id="items"></div><button id="saver">Заставка «Звёзды»</button></div>
+<footer>
+<button id="start" aria-label="Пуск" aria-expanded="false"><b data-icon="flag"></b>пуск</button>
+<div id="tasks"></div>
+<div class="tray"><button id="effects" title="След курсора" aria-label="След курсора" aria-pressed="true"><img src="cursor.svg" alt=""></button><button id="sound" title="Включить звуки" aria-label="Звуки" aria-pressed="false"><b data-icon="sound"></b></button><button id="clock" title="Календарь"></button></div>
+</footer>
+<div id="ghosts" aria-hidden="true"></div>
+<canvas id="stars" aria-label="Заставка. Нажмите, чтобы закрыть" hidden></canvas>
+<noscript>Для рабочего стола нужен JavaScript. <a href="https://github.com/Lodusz">GitHub Lodusz</a></noscript>
+</body></html>
