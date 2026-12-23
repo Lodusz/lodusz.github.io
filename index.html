@@ -2,65 +2,62 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maxim Mindavletov — разработчик на Go и Java</title>
-<meta name="description" content="Maxim Mindavletov, разработчик в 2ГИС. Высоконагруженные приложения, Go и Java. Опыт работы, проекты и контакты.">
-<link rel="icon" href="pc.png"><link rel="stylesheet" href="style.css">
-<script defer src="icons.js"></script><script defer src="main.js"></script>
+<title>Maxim Mindavletov • Рабочая станция</title>
+<meta name="description" content="Личный компьютер Максима Миндавлетова. Go, Java, опыт и проекты.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script defer src="three.min.js"></script><script defer src="scene.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="metal" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset=".46" stop-color="#edf0f9"/><stop offset="1" stop-color="#95a7c5"/></linearGradient>
-<linearGradient id="blue" x2=".4" y2="1"><stop stop-color="#0643bf"/><stop offset=".7" stop-color="#1cb9f3"/><stop offset="1" stop-color="#1568ca"/></linearGradient>
-<linearGradient id="yellow" x2=".25" y2="1"><stop stop-color="#fff6ac"/><stop offset=".7" stop-color="#ffd44f"/><stop offset="1" stop-color="#f6ae22"/></linearGradient>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.6 4.6 6 6M18 18l1.4 1.4m0-14.8L18 6M6 18l-1.4 1.4"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.2a9.1 9.1 0 1 0 11 11.3Z"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m2-9q6 6 0 12"/></symbol>
+<symbol id="gh" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .4a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.25c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.31-5.46-1.34-5.46-5.95 0-1.31.47-2.38 1.24-3.22-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18a4.65 4.65 0 0 1 1.24 3.22c0 4.62-2.81 5.64-5.48 5.94.43.37.81 1.1.81 2.22v3.32c0 .32.22.7.83.58A12 12 0 0 0 12 .4Z"/></symbol>
+<symbol id="tg" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 10.7 21 3q2-.7 1.6 1.5l-3.2 15.4q-.4 1.6-2 .7L12 16.7l-3.1 2.8-.5-5.2 10-8-12 6.7L2 11.8q-1-.4 0-1.1Z"/></symbol>
+<symbol id="turn" viewBox="0 0 24 24"><path d="M12 3v18M6 17c-7-2-6-9 5-9 12 0 15 7 5 9m2-3-2 3 3 2"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 </defs></svg>
-<div id="sky"></div>
-<nav id="shortcuts" aria-label="Рабочий стол"></nav>
+<div class="page">
+<header>
+<button class="logo" data-view="home" aria-label="Lodusz, на главную"><img src="mark.svg" alt="">lodusz<span>.</span></button>
+<nav><button data-view="home" aria-pressed="true">Обо мне</button><button data-view="projects">Проекты</button><button data-view="contact">Контакты</button></nav>
+<div class="toggles"><button class="smallkey" id="soundKey" title="Включить звук" aria-label="Включить звук"><svg><use href="#mute"/></svg></button><button class="smallkey" id="lightKey" title="Ночной режим" aria-label="Ночной режим"><svg><use href="#moon"/></svg></button></div>
+</header>
 <main>
-<section id="about" aria-label="Обо мне">
-<article class="window" data-icon="pc" data-title="Обо мне">
-<div class="inside">
-<div class="intro">
-<div class="bio">
-<h1><span>Привет, я</span> Maxim<br>Mindavletov<i></i></h1>
-<p>Пишу на Go и Java. В 2ГИС работаю с высоконагруженными приложениями.</p>
-<div class="buttons"><button data-go="projects" class="xp primary"><b data-icon="folder"></b>Мои проекты</button><button class="xp" data-popup="skills"><b data-icon="file"></b>Опыт и навыки</button></div>
-</div>
-<button id="computer" title="Включить заставку" aria-label="Включить заставку со звёздами"><img src="pc.png" alt="Улыбающийся ретрокомпьютер с клавиатурой и горшком зелени"></button>
-</div>
-</div>
-</article>
-<button class="cue" data-go="projects"><i></i>Листай вниз</button>
+<div class="text">
+<section id="home">
+<div class="over"><span class="prompt">&gt;_</span> Backend developer</div>
+<h1>Maxim<span class="spark" aria-hidden="true">✳</span><br>Mindavletov</h1>
+<p>Пишу на <strong>Go</strong> и <strong>Java</strong>. В <strong>2ГИС</strong> работаю с&nbsp;высоконагруженными приложениями.</p>
+<div class="actions"><button class="key orange" data-view="projects"><svg><use href="#folder"/></svg>Мои проекты</button><button class="key" data-view="skills"><svg><use href="#code"/></svg>Опыт и стек</button></div>
 </section>
-<section id="projects" aria-label="Проекты">
-<article class="window" data-icon="folder" data-title="Мои проекты">
-<div class="inside">
-<div class="address"><span>Адрес</span><div><b data-icon="folder"></b><span id="path"></span></div></div>
-<div class="explorer">
-<nav id="files" aria-label="Выбрать проект"></nav><div id="preview" aria-live="polite"></div>
-</div>
-<div class="status"><a href="https://github.com/Lodusz?tab=repositories" target="_blank" rel="noopener">Все репозитории на GitHub</a><button data-go="contacts">Контакты</button></div>
-</div>
-</article>
-<button class="cue" data-go="contacts"><i></i>Контакты</button>
+<section hidden id="projects">
+<div class="over"><span class="prompt">&gt;_</span> Проекты</div>
+<div class="disks" aria-label="Выбор проекта"></div>
+<div id="project" aria-live="polite"></div>
+<div class="actions"><a class="key orange" id="repo" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>Код на GitHub</a><button class="key" id="next">Следующий</button></div>
 </section>
-<section id="contacts" aria-label="Контакты">
-<article class="window" data-icon="mail" data-title="Контакты">
-<div class="inside contact">
-<b data-icon="mail"></b><div><h2>На связи</h2>
-<p>Напиши мне в Telegram</p><div class="field">@continuzzz</div>
-<div class="buttons"><a class="xp primary" href="https://t.me/continuzzz" target="_blank" rel="noopener"><b data-icon="telegram"></b>Открыть Telegram</a><button class="xp" id="copy">Скопировать ник</button></div>
-</div></div></article>
-<button class="cue" data-go="about">Вернуться наверх</button>
+<section hidden id="skills">
+<div class="over"><span class="prompt">&gt;_</span> Обо мне</div>
+<h2>Опыт и стек</h2>
+<div class="tabs"><button class="tab" aria-pressed="true" data-tab="jobs">Карьера</button><button class="tab" data-tab="stack">Технологии</button></div>
+<div id="jobs">
+<article><time>Март 2025 — сейчас</time><h3>2ГИС</h3><p>Бэкенд-разработчик. Начинал с Java, затем перешёл на Go.</p></article>
+<article><time>2022 — 2024</time><h3>Университет</h3><p>Системный администратор</p></article></div>
+<div id="stack" hidden><dl><dt>Языки</dt><dd>Go, Java</dd><dt>Данные</dt><dd>PostgreSQL, MySQL, Redis</dd><dt>Брокеры</dt><dd>Kafka, RabbitMQ</dd><dt>Мониторинг</dt><dd>ELK Stack, Grafana, Prometheus</dd><dt>Тестирование</dt><dd>Postman, DevTools, Swagger</dd><dt>Инфраструктура</dt><dd>GitLab, Docker, Docker Compose, Kubernetes</dd><dt>Команда</dt><dd>Jira, Confluence, Redmine, Mattermost</dd></dl></div>
+<button class="key" data-view="home">К профилю</button>
 </section>
+<section hidden id="contact"><div class="over"><span class="prompt">&gt;_</span> Контакты</div><h2>На связи<span>.</span></h2>
+<p>В Telegram я <strong>@continuzzz</strong>, на GitHub — <strong>Lodusz</strong>.</p>
+<div class="actions"><a class="key orange" href="https://t.me/continuzzz" target="_blank" rel="noopener"><svg><use href="#tg"/></svg>Написать</a><button id="copy" class="key">Скопировать ник</button></div></section>
+</div>
+<div class="stage" id="stage"><div id="fallback" hidden><img alt="Ретрокомпьютер"></div><canvas id="model" tabindex="0" aria-label="3D-компьютер. Перетащи мышью или поверни стрелками. Нажми Enter для смены изображения на экране."></canvas></div>
 </main>
-<aside id="popup" class="window" hidden></aside>
-<div id="startMenu" hidden><div class="user"><img src="pc.png" alt="">Maxim Mindavletov</div><div id="items"></div><button id="saver">Заставка «Звёзды»</button></div>
-<footer>
-<button id="start" aria-label="Пуск" aria-expanded="false"><b data-icon="flag"></b>пуск</button>
-<div id="tasks"></div>
-<div class="tray"><button id="effects" title="След курсора" aria-label="След курсора" aria-pressed="true"><img src="cursor.svg" alt=""></button><button id="sound" title="Включить звуки" aria-label="Звуки" aria-pressed="false"><b data-icon="sound"></b></button><button id="clock" title="Календарь"></button></div>
-</footer>
-<div id="ghosts" aria-hidden="true"></div>
-<canvas id="stars" aria-label="Заставка. Нажмите, чтобы закрыть" hidden></canvas>
-<noscript>Для рабочего стола нужен JavaScript. <a href="https://github.com/Lodusz">GitHub Lodusz</a></noscript>
+<footer><div><a href="https://github.com/Lodusz" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>GitHub</a><a href="https://t.me/continuzzz" target="_blank" rel="noopener"><svg><use href="#tg"/></svg>Telegram</a></div>
+<div class="hint"><svg><use href="#turn"/></svg><span>Потяни, чтобы повернуть</span><button id="reset" title="Вернуть ракурс" aria-label="Вернуть ракурс">Сбросить</button></div>
+</footer></div>
 </body></html>
+
