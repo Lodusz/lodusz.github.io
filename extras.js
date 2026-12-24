@@ -1,303 +1,275 @@
-const monitorDialog = document.getElementById('console');
-const motionReduced = matchMedia('(prefers-reduced-motion: reduce)');
-let openTimer = 0;
-let bootTimer;
-let returnFocus;
-let modeInside;
-const promos = [
- {caption:'Запусти фокус-сессию. Когда время выйдет, «Такт» подаст сигнал и предложит сделать перерыв.',
-  html:'<div class="takt-demo"><small>● ФОКУС</small><b class="takt-clock">25:00</b><div class="takt-bar"></div><span class="takt-start">▶ Старт</span></div>'},
- {caption:'Сообщение появляется у собеседника без перезагрузки. Визуализация показывает, где в этой цепочке WebSocket и Kafka.',
-  html:'<div class="chat-demo"><span>Привет! Сервис поднялся?</span><span>Да, сообщение дошло.</span><small>ДОСТАВЛЕНО ✓</small></div>'},
- {caption:'Mini Cloud принимает файл частями, считает контрольную сумму на лету и сохраняет объект.',
-  html:'<div class="cloud-demo"><small>PUT /storage/demo.zip</small><strong>Запись объекта</strong><div><i></i></div><code>CHECKSUM OK · OBJECT SAVED</code></div>'},
- {caption:'Задачу можно добавить, посмотреть в списке и удалить прямо из чата Telegram.',
-  html:'<div class="chat-demo bot-demo"><span>Введите название задачи</span><span>Обновить портфолио</span><small>✓ ЗАДАЧА ДОБАВЛЕНА</small></div>'}
+// The glass is positioned from the projected corners of the CRT in scene.js.
+const crt=$('#crt'), desktop=$('#desktop'), leave=$('#leave');
+let phase='outside',modeInside,returnFocus,session,typed='';
+const icons=[
+ ['  ####  ','   ##   ',' ###### ','## ## ##','## ## ##','##    ##',' ###### '],
+ [' ###### ','########','## # # #','########',' ###### ','   ##   ','  #     '],
+ ['   ###  ','  ##### ',' #######','########','###  ###','   ##   ',' ###### '],
+ ['   ##   ','   #    ',' ###### ','## ## ##','########',' #    # ','  ####  '],
+ ['#      #','##    ##',' ##  ## ','  ####  ','   ##   ','  ####  ','   ##   ']
 ];
-
-function playPromo() {
- const item = promos[current];
- $('#promo-display').innerHTML = item.html;
- const clock = $('.takt-clock');
- if (clock && !motionReduced.matches) {
-  setTimeout(() => { clock.textContent = '24:59'; }, 1250);
-  setTimeout(() => { clock.textContent = '24:58'; }, 2250);
- }
+function icon(index){
+ return '<svg viewBox="0 0 8 7" aria-hidden="true">'+icons[index].map((row,y)=>[...row].map((p,x)=>p==='#'?'<rect x="'+x+'" y="'+y+'" width="1" height="1"/>':'').join('')).join('')+'</svg>';
 }
-
-window.openMonitor = function openMonitor(mode) {
- if (monitorDialog.open || openTimer) return;
- modeInside = mode;
- returnFocus = document.activeElement;
- $('#console-title').textContent = {game:'Тритон и маяк',flow:'Маршрут сообщения',promo:projects[current][0]}[mode];
- $('#runner').hidden = true;
- $('#flow').hidden = mode !== 'flow';
- $('#promo').hidden = mode !== 'promo';
- $('#boot').hidden = mode !== 'game';
- if (mode === 'game') prepareRun();
- if (mode === 'flow') resetFlow();
- if (mode === 'promo') {
-  $('#promo-caption').textContent = promos[current].caption;
-  $('#promo-repo').href = $('#repo').href;
- }
- pc?.zoom(true);
- document.body.classList.add('entering');
- openTimer = setTimeout(() => {
-  openTimer = 0;
-  document.body.classList.remove('entering');
-  monitorDialog.showModal();
-  if (mode === 'game') {
-   bootTimer = setTimeout(() => {
-    $('#boot').hidden = true;
-    $('#runner').hidden = false;
-    $('#jump').focus();
-   }, motionReduced.matches ? 0 : 460);
-  } else if (mode === 'promo') {
-   playPromo();
-   $('#promo-replay').focus();
-  } else $('#send-packet').focus();
- }, pc && !motionReduced.matches ? 940 : 0);
-};
-
-$('.console-close').onclick = () => monitorDialog.close();
-$('#architecture').onclick = () => window.openMonitor('flow');
-$('#promo-key').onclick = () => window.openMonitor('promo');
-$('#promo-replay').onclick = playPromo;
-monitorDialog.addEventListener('close', () => {
- cancelAnimationFrame(runFrame);
- clearTimeout(packetTimer);
- clearTimeout(bootTimer);
- pc?.zoom(false);
+function enter(){
+ if(phase!=='entering')return;
+ phase='inside';
+ const index=modeInside==='game'?4:current;
+ crt.dataset.app=['tact','evo','cloud','bot','arcade'][index];
+ $('#badge').innerHTML=icon(index);
+ $('#program').textContent=index===4?'Dota Run':projects[index][0];
+ $('#local').textContent=index===4?'Аркада':'Локальное демо';
+ crt.hidden=false;
+ [tactDemo,chatDemo,cloudDemo,botDemo,arcade][index](desktop,session.signal);
+ (desktop.querySelector('[data-focus]')||leave).focus({preventScroll:true});
+}
+function exitComplete(){
+ phase='outside';
+ $('.page').inert=false;
+ document.body.classList.remove('using-crt');
  returnFocus?.focus({preventScroll:true});
-});
-let typed = '', lastKey = 0;
-window.monitorKey = key => {
- if (monitorDialog.open || openTimer) return;
- const time = performance.now();
- if (!key || time - lastKey > 5000) typed = '';
- lastKey = time;
- if (!key) return;
- typed = (typed + key.toLowerCase()).slice(-4);
- if (['дота','dota','ljnf'].includes(typed)) {
-  typed = '';
-  window.openMonitor('game');
- }
-};
-document.addEventListener('keydown', event => {
- if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
-    !event.target.matches('input,textarea,[contenteditable]') && /^[а-яёa-z]$/i.test(event.key)) {
-  window.monitorKey(event.key);
- }
- if (event.key === 'Escape' && openTimer) {
-  clearTimeout(openTimer);
-  openTimer = 0;
-  document.body.classList.remove('entering');
-  pc?.zoom(false);
- }
- if (monitorDialog.open && modeInside === 'game' &&
-    (event.code === 'Space' || event.key === 'ArrowUp') &&
-    !event.target.matches('.console-close')) {
-  event.preventDefault();
-  if (!event.repeat) jumpOrStart();
- }
-});
-
-const descriptions = {
- client:'Клиент держит WebSocket-соединение с сервисом чата и отправляет сообщение.',
- chat:'Chat service принимает сообщения по WebSocket и публикует события в Kafka.',
- broker:'Kafka передаёт события между сервисами.',
- auth:'Auth service отвечает за учётные записи и авторизацию.',
- store:'PostgreSQL хранит данные приложения.'
-};
-const flowStatus = $('#flow-status');
-let packetTimer;
-function selectNode(id) {
- for (const node of all('.node')) node.setAttribute('aria-pressed', node.dataset.node === id);
- flowStatus.textContent = descriptions[id];
 }
-function resetFlow() {
- clearTimeout(packetTimer);
- for (const node of all('.node')) node.setAttribute('aria-pressed', false);
- $('#send-packet').disabled = false;
- flowStatus.textContent = 'Упрощённая схема Evo Messenger. Выбери узел или отправь тестовое сообщение.';
+function exitMonitor(){
+ if(!['entering','inside'].includes(phase))return;
+ phase='leaving';
+ session.abort();
+ crt.hidden=true;
+ desktop.replaceChildren();
+ document.body.classList.remove('at-screen');
+ if(pc)pc.zoom(false,modeInside,exitComplete);
+ else exitComplete();
 }
-for (const node of all('.node')) node.onclick = () => {
- clearTimeout(packetTimer);
- $('#send-packet').disabled = false;
- selectNode(node.dataset.node);
+window.restoreMonitor=()=>{
+ crt.removeAttribute('style');
+ if(phase==='entering')enter();
+ if(phase==='leaving')exitComplete();
 };
-$('#send-packet').onclick = () => {
- const path = ['client', 'chat', 'broker'];
- $('#send-packet').disabled = true;
- function advance(index) {
-  selectNode(path[index]);
-  if (index < path.length - 1) packetTimer = setTimeout(() => advance(index + 1), 650);
-  else $('#send-packet').disabled = false;
- }
- advance(0);
+window.openMonitor=mode=>{
+ if(phase!=='outside')return;
+ phase='entering';modeInside=mode;typed='';
+ session=new AbortController();
+ returnFocus=document.activeElement;
+ $('.page').inert=true;
+ document.body.classList.add('using-crt','at-screen');
+ if(pc)pc.zoom(true,mode,enter);
+ else enter();
 };
-
-const gameCanvas = $('#run-screen');
-const screen = gameCanvas.getContext('2d');
-const runStatus = $('#run-status');
-const jump = $('#jump');
-const floor = 186;
-const speed = 136;
-const finish = 2100;
-const rocks = [440, 695, 900, 1180, 1305, 1510, 1770, 1920];
-const sprite = [
- '........333.........',
- '.......33333..3.....',
- '....44433333333.....',
- '...4222222222224....',
- '..42222111221124....',
- '..42222151221524....',
- '...42222222222224...',
- '....4222111112224...',
- '.44..42211111124....',
- '4424..422222224.....',
- '.44244452222245.....',
- '..4455522252455..1..',
- '....42222245544411..',
- '.....4422444........',
- '....4424.424........',
- '...4444..4444.......'
-];
-const guard = [
- '...4....4....',
- '...44..44....',
- '..43333334...',
- '..43133134...',
- '..43333334...',
- '...443344....',
- '...422224....',
- '..42222224...',
- '.4422542244..',
- '444225422444.',
- '..42222224...',
- '...422224....',
- '...444444....',
- '..444..444...'
-];
-const colors = {1:'#a2f6cc',2:'#47c0a3',3:'#ed8e75',4:'#1b5870',5:'#37567c'};
-const guardColors = {1:'#ffe19b',2:'#776083',3:'#b96e88',4:'#382d4d',5:'#d09263'};
-let runFrame = 0, lastFrame, distance, height, velocity, state;
-
-function prepareRun() {
- cancelAnimationFrame(runFrame);
- lastFrame = 0;
- distance = height = velocity = 0;
- state = 'ready';
- jump.textContent = 'Начать';
- runStatus.textContent = 'Пробел, стрелка вверх или тап по экрану — прыжок.';
- paintGame();
-}
-
-function jumpOrStart() {
- if (!monitorDialog.open || modeInside !== 'game' || $('#runner').hidden) return;
- if (state !== 'running') {
-  prepareRun();
-  state = 'running';
-  jump.textContent = 'Прыгнуть';
-  runStatus.textContent = 'Перепрыгни восемь теневых стражей и добеги до маяка.';
-  runFrame = requestAnimationFrame(tickRun);
+leave.onclick=exitMonitor;
+$('#promo-key').onclick=()=>openMonitor('promo');
+window.monitorKey=key=>{
+ if(phase!=='outside')return;
+ if(!key){typed='';return}
+ typed=(typed+key.toLowerCase()).slice(-4);
+ if(page==='home'&&typed==='dota')openMonitor('game');
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(phase==='outside')pageTo('home');
+  else exitMonitor();
   return;
  }
- if (height === 0) velocity = 340;
+});
+function loop(signal,fn,ms){
+ const timer=setInterval(fn,ms);
+ signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+ return ()=>clearInterval(timer);
 }
-
-document.addEventListener('visibilitychange', () => { lastFrame = 0; });
-
-function tickRun(time) {
- const elapsed = lastFrame ? Math.min((time - lastFrame) / 1000, .04) : 0;
- lastFrame = time;
- distance += speed * elapsed;
- if (height > 0 || velocity > 0) {
-  height = Math.max(0, height + velocity * elapsed);
-  velocity = height > 0 ? velocity - 910 * elapsed : 0;
- }
- const hit = rocks.some(rock => {
-  const left = rock - distance;
-  return left < 101 && left + 24 > 75 && height < 25;
- });
- if (hit || distance >= finish) {
-  state = hit ? 'lost' : 'won';
-  runStatus.textContent = hit ? 'Страж преградил путь. Попробуешь ещё?' : 'Маяк зажёгся. Маршрут пройден!';
-  jump.textContent = 'Ещё раз';
- }
- paintGame();
- if (state === 'running') runFrame = requestAnimationFrame(tickRun);
-}
-
-function paintGame() {
- const gradient = screen.createLinearGradient(0, 0, 0, 240);
- gradient.addColorStop(0, '#092229');
- gradient.addColorStop(1, '#1b5350');
- screen.fillStyle = gradient;
- screen.fillRect(0, 0, 480, 240);
- for (let i = 0; i < 21; i++) {
-  const x = ((i * 43 - distance * .13) % 512 + 512) % 512;
-  screen.fillStyle = i % 3 ? '#4d8c83' : '#9be6b2';
-  screen.fillRect(Math.floor(x), 27 + (i * 29) % 106, 2, 2);
- }
- screen.fillStyle = '#18403e';
- for (let i = 0; i < 10; i++) {
-  const x = ((i * 61 - distance * .31) % 550 + 550) % 550 - 62;
-  const y = 131 + (i * 17) % 44;
-  screen.fillRect(x, y, 56, floor - y);
-  screen.fillRect(x + 13, y - 10, 28, 12);
- }
- screen.fillStyle = '#1c7364';
- screen.fillRect(0, floor, 480, 3);
- screen.fillStyle = '#112c30';
- screen.fillRect(0, floor + 3, 480, 54);
- screen.fillStyle = '#347260';
- for (let x = -(distance % 31); x < 480; x += 31) screen.fillRect(Math.floor(x), 197, 8, 2);
- for (const obstacle of rocks) {
-  const x = Math.floor(obstacle - distance);
-  if (x < -32 || x > 480) continue;
-  const step = state === 'running' && Math.floor(distance / 13) % 2;
-  guard.forEach((row, y) => [...row].forEach((pixel, part) => {
-   if (pixel === '.') return;
-   screen.fillStyle = guardColors[pixel];
-   screen.fillRect(x + part * 2, floor - 28 + y * 2 - (step && y > 11 && part > 7 ? 2 : 0), 2, 2);
-  }));
- }
- const lighthouse = Math.floor(finish - distance + 112);
- if (lighthouse < 490) {
-  screen.fillStyle = '#b7cfc2';
-  screen.fillRect(lighthouse, floor - 92, 26, 92);
-  screen.fillStyle = '#ef8864';
-  screen.fillRect(lighthouse - 6, floor - 96, 38, 9);
-  screen.fillRect(lighthouse, floor - 53, 26, 15);
-  screen.fillStyle = '#ffdb8d';
-  screen.fillRect(lighthouse + 5, floor - 84, 16, 15);
-  if (state === 'won') {
-   screen.fillStyle = '#ffdb8d44';
-   screen.beginPath();
-   screen.moveTo(lighthouse + 12, floor - 77);
-   screen.lineTo(480, 42);
-   screen.lineTo(480, 163);
-   screen.fill();
+function tactDemo(root,signal){
+ root.innerHTML=`
+ <div class="tact-face">
+  <div class="durations"><button data-seconds="1500">Фокус · 25 мин</button><button data-seconds="300">Отдых · 5 мин</button><button data-seconds="10">Тест · 10 с</button></div>
+  <div id="clock">25:00</div>
+  <div class="ticks" aria-hidden="true">${'<i></i>'.repeat(61)}</div>
+  <div class="center"><button data-focus class="primary" id="toggle"></button><button id="restart">Сбросить</button></div>
+  <div id="timer-note" role="status"></div>
+ </div>`;
+ let duration,remaining,deadline;
+ const toggle=$('#toggle'),note=$('#timer-note');
+ function paint(){
+  if(deadline)remaining=Math.max(0,deadline-Date.now());
+  const sec=Math.ceil(remaining/1000);
+  $('#clock').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':');
+  all('.ticks i').forEach((el,i)=>el.classList.toggle('dim',i>=remaining/duration*61));
+  if(!remaining&&deadline){
+   deadline=0;update();
   }
  }
- const stride = state === 'running' && height === 0 && Math.floor(distance / 14) % 2;
- sprite.forEach((row, y) => [...row].forEach((pixel, x) => {
-  if (pixel === '.') return;
-  screen.fillStyle = colors[pixel];
-  screen.fillRect(67 + x * 2, Math.floor(floor - 32 - height + y * 2 - (stride && y > 13 && x > 7 ? 2 : 0)), 2, 2);
- }));
- screen.font = 'bold 12px monospace';
- screen.fillStyle = '#b8e4cd';
- screen.fillText('ДО МАЯКА', 17, 24);
- screen.fillStyle = '#235754';
- screen.fillRect(99, 15, 361, 8);
- screen.fillStyle = '#83dfaa';
- screen.fillRect(99, 15, Math.min(1,distance / finish) * 361, 8);
- for (let y = 0; y < 240; y += 3) {
-  screen.fillStyle = '#091b2822';
-  screen.fillRect(0, y, 480, 1);
+ function update(){
+  toggle.textContent=deadline?'Пауза':!remaining?'Ещё раз':remaining===duration?'Старт':'Продолжить';
+  note.textContent=deadline?'Идёт отсчёт. Можно поставить на паузу.':!remaining?'Время вышло! Выбери следующую сессию.':remaining===duration?'Выбери длительность и нажми «Старт».':'На паузе. Остаток времени сохранён.';
+  $('#clock').classList.toggle('ticking',!!deadline);
  }
+ function reset(seconds){
+  deadline=0;duration=remaining=seconds*1000;
+  all('[data-seconds]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.seconds===seconds));
+  paint();update();
+ }
+ all('[data-seconds]').forEach(b=>b.onclick=()=>reset(+b.dataset.seconds));
+ $('#restart').onclick=()=>reset(duration/1000);
+ toggle.onclick=()=>{
+  if(deadline){paint();deadline=0}
+  else {if(!remaining)remaining=duration;deadline=Date.now()+remaining}
+  paint();update();
+ };
+ reset(1500);loop(signal,()=>{if(deadline)paint()},150);
 }
-jump.onclick = jumpOrStart;
-gameCanvas.onclick = jumpOrStart;
+
+// Replayable, inspectable backend steps shared by the three simulations.
+function trace(steps,signal){
+ const panel=$('#trace');
+ panel.innerHTML='<div class="route"></div><div class="explain" role="status"></div>';
+ const explain=panel.lastElementChild;
+ let busy=false;
+ function show(i,message){
+  nodes.forEach((b,j)=>{b.setAttribute('aria-pressed',i===j);b.classList.toggle('done',busy&&j<i)});
+  explain.textContent=message||steps[i][1];
+ }
+ const nodes=steps.map(([name],i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<span>0'+(i+1)+'</span>'+name;
+  b.onclick=()=>{if(!busy)show(i)};
+  panel.firstElementChild.append(b);
+  return b;
+ });
+ show(0);
+ return (action,finish,ms=1550)=>{
+  if(busy)return;
+  busy=true;
+  nodes.forEach(b=>b.disabled=true);
+  let i=0;
+  function step(){
+   if(i===steps.length){
+    busy=false;nodes.forEach(b=>b.disabled=false);
+    show(i-1,finish());return;
+   }
+   show(i,action(i));i++;
+  }
+  step();
+  const stop=loop(signal,()=>{step();if(!busy)stop()},ms);
+ };
+}
+function chatDemo(root,signal){
+ root.innerHTML=`<div class="workspace">
+ <div class="messages" role="log"><div class="bubble">Привет! Отправь сообщение, чтобы увидеть его путь.</div></div>
+ <form><input aria-label="Сообщение" maxlength="160" placeholder="Напиши сообщение…" required autocomplete="off"><button class="primary">Отправить</button></form>
+ <div id="trace"></div></div>`;
+ const log=$('.messages'),form=$('#desktop form'),send=form.querySelector('button'),input=form.querySelector('input');
+ const animate=trace([
+  ['WebSocket','Клиент отправляет текст по открытому соединению. Его не нужно создавать для каждого сообщения.'],
+  ['Chat','Сервис чата проверяет доступ к диалогу и присваивает сообщению номер. За вход в аккаунт отвечает Auth.'],
+  ['PostgreSQL','База сохраняет запись в истории чата. При повторном входе клиент запросит эту историю.'],
+  ['Kafka','Чат публикует событие. Другие сервисы могут получить его независимо друг от друга.'],
+  ['Клиент','Клиент собеседника получает сообщение по WebSocket. В чате появляется отметка о доставке.']
+ ],signal);
+ let serial=0;
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const text=input.value.trim();
+  if(!text||send.disabled)return;
+  input.value='';send.disabled=true;
+  const msg=document.createElement('div'),status=document.createElement('small');
+  msg.className='bubble outgoing';msg.textContent=text;msg.append(status);log.append(msg);
+  if(log.children.length>24)log.firstElementChild.remove();
+  const id=++serial;
+  animate(i=>{
+   status.textContent=['Отправка…','Принято · #'+id,'Сохранено','Событие отправлено','Доставлено ✓✓'][i];
+   log.scrollTop=log.scrollHeight;
+  },()=>{
+   send.disabled=false;
+   return 'Доставлено ✓✓  Нажми на этап, чтобы прочитать пояснение ещё раз, или отправь следующее сообщение.';
+  });
+ };
+}
+function cloudDemo(root,signal){
+ root.innerHTML=`<div class="workspace">
+ <div class="storage"><div class="drive-icon">${icon(2)}</div>
+ <div class="meter"><div id="object">0 объектов · 0 КБ</div><div class="chunks">${'<i></i>'.repeat(16)}</div><div id="checksum">Выбери файл для загрузки</div></div></div>
+ <form><select aria-label="Тестовый файл"><option value="16">logs.txt · 16 КБ</option><option value="32">metrics.csv · 32 КБ</option></select><button class="primary">Загрузить</button></form>
+ <div id="trace"></div></div>`;
+ const form=$('#desktop form'),pick=form.querySelector('select'),upload=form.querySelector('button');
+ const store=new Map(),parts=all('.chunks i');
+ const run=trace([
+  ['PUT','Сервер получает имя объекта и размер файла. В этом демо образцы создаются в памяти браузера.'],
+  ['Поток','Сервер читает данные частями. В реальном хранилище блоки можно писать на диск сразу, без полной копии в памяти.'],
+  ['Хеш','По мере чтения сервер считает контрольную сумму. По ней он ищет уже сохранённые данные.'],
+  ['WAL','Сервер записывает намерение изменить индекс в журнал. После сбоя журнал помогает восстановить изменения.'],
+  ['Индекс','Индекс связывает имя объекта с данными. Запрос GET находит по этому имени нужный файл.']
+ ],signal);
+ form.onsubmit=e=>{
+  e.preventDefault();if(upload.disabled)return;
+  upload.disabled=pick.disabled=true;
+  const size=+pick.value,name=pick.selectedOptions[0].text.split(' ')[0];
+  const sample=name==='logs.txt'?'200 GET /projects 12ms\n':'service,requests\nchat,128\n';
+  const data=sample.repeat(Math.ceil(size*1024/sample.length)).slice(0,size*1024);
+  let hash=2166136261,index=0,key,duplicate;
+  const info=$('#checksum'),title=$('#object');
+  parts.forEach(p=>p.classList.remove('saved'));
+  function chunk(){
+   const block=data.slice(index*size*64,(index+1)*size*64);
+   for(let j=0;j<block.length;j++)hash=Math.imul(hash^block.charCodeAt(j),16777619)>>>0;
+   parts[index++].classList.add('saved');
+   info.textContent='Блок '+index+' / 16  ·  FNV-1a '+hash.toString(16).padStart(8,'0');
+  }
+  run(i=>{
+   if(i===0){title.textContent='PUT /demo/'+name;info.textContent=size+' КБ · 16 блоков'}
+   if(i===1){
+    const stop=loop(signal,()=>{if(index<16)chunk();if(index===16)stop()},80);
+   }
+   if(i===2){
+    while(index<16)chunk();
+    key=hash.toString(16).padStart(8,'0');
+    duplicate=store.get(key)?.data===data;
+    info.textContent=key+' · '+(duplicate?'Объект уже есть':'Новый объект');
+   }
+   if(duplicate&&i===3)return 'Содержимое совпало. Повторно записывать файл и менять индекс не нужно.';
+   if(i===4){
+    store.set(key,{data,size,name});
+    title.textContent=store.size+' из 2 файлов · '+[...store.values()].reduce((s,f)=>s+f.size,0)+' КБ';
+    info.textContent='GET /demo/'+name+' · 200 OK';
+   }
+  },()=>{
+   upload.disabled=pick.disabled=false;
+   return duplicate?'Дубликат найден. Объём хранилища остался прежним.':'Файл сохранён в памяти демо. Загрузи его ещё раз, чтобы проверить поиск дубликатов.';
+  },1600);
+ };
+}
+function botDemo(root,signal){
+ root.innerHTML=`<div class="bot-intro">
+ <div class="robot">${icon(3)}</div>
+ <b>Бот для заказов</b>
+ <div>Создай тестового бота и прими первый заказ.<br>Всё останется внутри демо.</div>
+ <button class="primary" data-focus>Создать бота</button></div>`;
+ $('.bot-intro button').onclick=()=>{
+  root.innerHTML=`<div class="workspace">
+  <div class="orders" role="log"><div class="online">● Бот создан · @orders_demo</div><div class="empty">Что добавим в заказ?</div></div>
+  <form><input placeholder="Например, латте" aria-label="Название заказа" maxlength="48" autocomplete="off" required><select aria-label="Количество"><option>1 шт.</option><option>2 шт.</option><option>3 шт.</option><option>4 шт.</option><option>5 шт.</option></select><button class="primary">Создать заказ</button></form>
+  <div id="trace"></div></div>`;
+  const form=$('#desktop form'),input=form.querySelector('input'),qty=form.querySelector('select'),submit=form.querySelector('button'),list=$('.orders');
+  const animate=trace([
+   ['Telegram','Введи название и количество. В Telegram такое сообщение приходит боту как обновление через Bot API.'],
+   ['Go','Обработчик на Go проверяет текст, разбирает количество и формирует задачу для списка заказов.'],
+   ['Заказы','Бот добавляет задачу в список и возвращает кнопку, которой можно отметить заказ выполненным.']
+  ],signal);
+  let serial=0;
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const title=input.value.trim();
+   if(!title||submit.disabled)return;
+   $('.empty')?.remove();
+   submit.disabled=true;
+   const row=document.createElement('div'),label=document.createElement('span'),action=document.createElement('button');
+   label.textContent='#'+String(++serial).padStart(2,'0')+'  '+title+' × '+qty.value;
+   row.className='order';row.append(label,action);list.append(row);
+   input.value='';qty.selectedIndex=0;
+   action.disabled=true;
+   action.onclick=()=>{row.remove();$('.explain').textContent='Заказ выполнен и убран из очереди. Можно создать следующий.'};
+   animate(i=>{
+    action.textContent=['Отправка…','Проверка…','Принят ✓'][i];
+    list.scrollTop=list.scrollHeight;
+   },()=>{
+    action.textContent='Выполнить';action.disabled=submit.disabled=false;
+    return 'Заказ создан. Нажми «Выполнить», чтобы убрать его из очереди, или добавь ещё один.';
+   },1100);
+  };
+ };
+}

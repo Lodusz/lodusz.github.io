@@ -189,9 +189,10 @@ rows.forEach((row,j)=>{
   x+=v*unit;
  });
 });
-const legends=decal(topKeys,0,.334,0,3.765,1.195,(ctx,w,h)=>{
+const legends=texture(1024,325,(ctx,w,h)=>{
+ ctx.scale(2,2);w/=2;h/=2;
  const symbols=['~1234567890-=⌫','QWERTYUIOP[]','ASDFGHJKL;', 'ZXCVBNM,./'];
- ctx.font='bold 11px Arial';ctx.fillStyle='#594d3d';
+ ctx.font='bold 13px Arial';ctx.fillStyle='#594d3d';
  rows.forEach((row,j)=>{
   let x=0,unit=w/row.reduce((a,b)=>a+b),i=0;
   for(const key of row){
@@ -201,12 +202,31 @@ const legends=decal(topKeys,0,.334,0,3.765,1.195,(ctx,w,h)=>{
   }
  });
 });
-legends.rotation.x=-Math.PI/2;
+// Each cap owns its label, with UVs into a single keyboard atlas.
+const lettering=new T.MeshBasicMaterial({map:legends,transparent:true,depthWrite:false});
+let keyIndex=0;
+rows.forEach((row,j)=>{
+ const unit=1/row.reduce((a,b)=>a+b);
+ let u=0;
+ row.forEach(size=>{
+  const key=keycaps[keyIndex++];
+  if(size===1||size===2.8){
+   const geo=new T.PlaneGeometry(3.765*unit*size,.239);
+   const uv=geo.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,u+uv.getX(i)*unit*size,1-(j+1-uv.getY(i))/5);
+   const label=mesh(key,geo,lettering,0,.076,0);
+   label.castShadow=label.receiveShadow=false;
+   label.rotation.x=-Math.PI/2;
+  }
+  u+=size*unit;
+ });
+});
 const mouse=group(world,2.64,.06,2.83);mouse.rotation.y=-.12;mouse.name='mouse';
 shade(mouse,0,-.049,0,1.19,1.56,.36,false,.29);
 box(mouse,.697,.271,1.064,.132,'#948774',0,.113,0,5);
 box(mouse,.716,.27,1.059,.13,cream,0,.173,0,6);
-for(let i of [-1,1])box(mouse,.31,.095,.395,.044,'#d4cbb8',i*.164,.276,-.253);
+const mouseButtons=[-1,1].map(i=>box(mouse,.31,.095,.395,.044,'#d4cbb8',i*.164,.276,-.253));
+let pushed=null,pushedAt=0;
 box(mouse,.027,.02,.35,.01,coffee,0,.314,-.254);
 const lamp=group(world,2.9,0,-.8);
 lamp.name='lamp';
@@ -224,13 +244,13 @@ cylinder(head,.623,.625,.065,'#aa4425',0,-.501,0,56);
 const lampLens=new T.MeshStandardMaterial({color:'#fff1d2',emissive:'#ffb76d',emissiveIntensity:0,roughness:.65});
 cylinder(head,.564,.57,.036,lampLens,0,-.543,0,56);
 cylinder(head,.117,.154,.14,'#923c20',0,.12,0,32);
-box(lamp,.39,.066,.31,.042,'#3a3028',0,.264,.363);
-const switchPivot=group(lamp,0,.323,.363);
+box(lamp,.43,.062,.36,.038,'#3a3028',0,.264,.363);
+const switchPivot=group(lamp,0,.341,.363);
 switchPivot.name='lamp-switch';
-box(switchPivot,.328,.085,.244,.029,'#ede1cc');
-box(switchPivot,.139,.007,.035,.003,'#51453a',0,.044,-.068);
-const switchLamp=new T.MeshStandardMaterial({color:'#62351f',emissive:'#ff9a49',emissiveIntensity:0});
-box(switchPivot,.137,.007,.042,.003,switchLamp,0,.044,.063);
+box(switchPivot,.356,.105,.305,.029,'#fff0d6');
+box(switchPivot,.021,.005,.078,.002,'#3d332a',0,.053,-.073);
+const offSymbol=mesh(switchPivot,new T.TorusGeometry(.04,.011,6,24),'#3d332a',0,.054,.068);
+offSymbol.rotation.x=-Math.PI/2;
 const lampLight=place(world,new T.PointLight('#ffc080',0,8,2),2.71,3.07,-.32);
 tube(world,[[2.9,.11,-1.34],[3.32,.042,-1.94],[2.65,.042,-2.61],[1.84,.041,-2.4]],.027,cable);
 // Project cartridges: labelled on both the loose stack and the inserted disk.
@@ -252,16 +272,69 @@ function floppy(root,index,x,y,z,rot){
 }
 const stack=group(world,-2.82,.051,.985);
 shade(stack,0,-.042,0,2.59,2.39,.27,false,.34);
-floppy(stack,1,-.078,.02,-.28,-.33);
-floppy(stack,0,0,.125,0,-.06);
-const disks=colors.map((_,i)=>floppy(pc,i,.69,.923,2.59,0));
-disks.forEach(g=>g.visible=false);
-
-let view='home',current=0,mode=0,night=false,animStart=-10000,press=-1,pressTime=0;
+// Drive travel is reversible. Only one disk can occupy the slot at a time.
+const disks=colors.map((_,i)=>floppy(pc,i,0,0,0,0));
+let drive=-1,travel=0,previousTime=0,read=0;
+const readMs=420;
+const easeBetween=(value,start,end)=>{
+ const t=Math.max(0,Math.min(1,(value-start)/(end-start)));
+ return t*t*(3-2*t);
+};
+function positionDisks(dt){
+ const requested=view==='projects'?current:-1;
+ if(low){
+  drive=requested;
+  travel=read=drive<0?0:1;
+ }else{
+  // Spend elapsed time in order, even after a dropped frame or a new selection.
+  if(drive!==requested){
+   read=0;
+   const ejectMs=drive>0?810:620;
+   const spent=Math.min(dt,travel*ejectMs);
+   travel=Math.max(0,travel-spent/ejectMs);
+   dt-=spent;
+   if(travel<1e-6){travel=0;drive=requested}
+  }
+  if(drive>=0&&drive===requested){
+   const insertMs=drive>0?1060:840;
+   const spent=Math.min(dt,(1-travel)*insertMs);
+   travel=Math.min(1,travel+spent/insertMs);
+   if(travel>1-1e-6){
+    travel=1;read=Math.min(1,read+(dt-spent)/readMs);
+   }
+  }
+ }
+ lightMat.color.set(travel===1&&read<1&&Math.floor(read*6)%2===0?0xff9637:0xb6fc41);
+ // Only move the selected disk once the disks above it are clear.
+ // The return trip follows the exact same path in reverse.
+ const split=drive>0 ? .22 : 0;
+ const progress=Math.max(0,(travel-split)/(1-split));
+ const separate=easeBetween(travel,0,.22)-easeBetween(progress,.34,.69);
+ const settle=easeBetween(progress,.35,.60);
+ const lift=easeBetween(progress,0,.31);
+ const forward=easeBetween(progress,.10,.41);
+ const across=easeBetween(progress,.29,.76);
+ const insert=easeBetween(progress,.76,1);
+ for(const [i,disk] of disks.entries()){
+  const x=-2.91-.035*i,z=.91-.055*i,y=.002+(3-i)*.122;
+  const angle=[-.06,-.25,.08,-.16][i];
+  if(i===drive){
+   disk.position.set(x+(.705-x)*across,y+(.923-y)*lift+.21*Math.sin(Math.PI*across),
+     z+(2.84-z)*forward-1.10*insert);
+   disk.rotation.set(-.115*Math.sin(Math.PI*across),angle*(1-lift),0);
+  }else{
+   const above=i<drive;
+   disk.position.set(x,y-(above ? .122*settle : 0),z-(above?2.16*separate:0));
+   disk.rotation.set(0,angle,0);
+  }
+ }
+ return drive!==requested||(drive>=0&&read<1);
+}
+let view='home',current=0,mode=0,night=false,press=-1,pressTime=0;
 let tilt=.015,turn=-.399,targetTurn=turn,targetTilt=tilt,hoverX=0,hoverY=0,drag=null;
-let activeDisk=-1;
-let zoom=0, zoomTarget=0, zoomFrom=0, zoomStarted=0;
-let switchAngle=-.32, switchTarget=-.32;
+let zoom=0, zoomTarget=0, zoomFrom=0, zoomStarted=0, zoomed=false, onSettle, loading='';
+const crt=document.getElementById('crt');
+let switchAngle=.41, switchTarget=.41;
 switchPivot.rotation.x=switchAngle;
 const low=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const c=display;
@@ -276,7 +349,18 @@ function screenPaint(t){
  const pixel=(x,y,w,h,tone)=>{c.fillStyle=tone;c.fillRect(x,y,w,h)};
  c.save();
  c.shadowColor='#12ffb0';c.shadowBlur=15;
- if(view==='home'&&mode===0){
+ if(zoomTarget&&loading==='game'&&zoom>.38){
+  c.shadowColor='#ff6337';
+  const accent='#ff9259';
+  for(let i=0;i<8;i++){
+   pixel(304+10*i,138+9*i,13,35,accent);
+   pixel(451-10*i,138+9*i,13,35,accent);
+  }
+  pixel(375,210,18,37,accent);
+  crtText('DOTA RUN',318,57,accent);
+  c.shadowBlur=0;
+  for(let i=0;i<24;i++)pixel(192+i*16,355,12,17,i<24*(zoom-.38)/.62?accent:'#305452');
+ }else if(view==='home'&&mode===0){
   const closed=!low&&t%4800<152;
   const dx=hoverX*23,dy=hoverY*17;
   c.translate(dx,dy);
@@ -309,9 +393,19 @@ function screenPaint(t){
   crtText('MAXIM OS',155,64,cyan);crtText('SYSTEM READY',278,45,mint);
   crtText('> HELLO, WORLD_',413,56,cyan)
  }else if(view==='projects'){
-  const dt=t-animStart;
-  if(!low&&dt<790){
-   crtText('READING DISK',256,55,mint);pixel(154,311,466,45,'#387767');pixel(154,311,466*Math.min(1,dt/690),45,cyan)
+  if(drive!==current||travel<1){
+   const ejecting=drive!==current, tone=ejecting?amber:cyan;
+   const y=122+Math.round((1-travel)*56);
+   c.shadowBlur=8;
+   pixel(298,y,172,156,tone);
+   pixel(334,y,100,54,'#103433');
+   pixel(402,y+7,17,39,tone);
+   pixel(321,y+80,126,69,'#103433');
+   crtText('0'+(drive+1),y+134,47,tone);
+   crtText(ejecting?'EJECT':'INSERT',433,52,tone);
+  }else if(read<1){
+   crtText('READING 0'+(current+1),256,55,mint);
+   for(let i=0;i<20;i++)pixel(144+24*i,318,19,36,i<20*read?cyan:'#387767');
   }else{
    c.shadowBlur=7;crtText('A:/PROJECTS/0'+(current+1),108,37,'#a1ecd2');
    if(current===0){
@@ -345,7 +439,16 @@ function screenPaint(t){
 let dirty=true,screenDirty=true,lastBlink=false,scheduled=0,blinkTimer;
 function draw(t){
  scheduled=0;
- const zoomTime=low?1:Math.min(1,Math.max(0,(t-zoomStarted)/890));
+ // Never resize the drawing buffer between frames. The browser would present
+ // the transparent cleared buffer before the next requestAnimationFrame.
+ const oldTravel=travel,oldRead=read;
+ const diskMoving=positionDisks(previousTime?Math.max(0,t-previousTime):0);
+ previousTime=t;
+ // On an early launch, wait for the requested disk to reach the slot.
+ if(zoomTarget&&loading==='promo'&&(drive!==current||travel<1||oldTravel<1))zoomStarted=t;
+ if(zoomed)canvas.classList.add('in-flight');
+ syncSize();
+ const zoomTime=low?1:Math.min(1,Math.max(0,(t-zoomStarted)/(zoomTarget?1380:920)));
  const zoomMoving=zoomFrom!==zoomTarget&&zoomTime<1;
  const smooth=zoomTime*zoomTime*(3-2*zoomTime);
  zoom=zoomFrom+(zoomTarget-zoomFrom)*smooth;
@@ -354,33 +457,32 @@ function draw(t){
  switchPivot.rotation.x=switchAngle;
  const diff=targetTurn+hoverX*.055-turn,vertical=targetTilt+hoverY*.025-tilt;
  const moving=Math.abs(diff)+Math.abs(vertical)>.0005;
- const delta=t-animStart;
  if(moving){turn+=diff*(low?1:.155);tilt+=vertical*(low?1:.155)}
- pivot.rotation.y=turn;
- const diskMoving=!low&&delta<940&&activeDisk>=0;
- if(activeDisk>=0){
-  const disk=disks[activeDisk];
-  const p=low?1:Math.min(1,Math.max(0,delta/910));
-  if(view==='projects'){
-   disk.visible=true;
-   disk.position.z=3.08-1.08*(1-Math.pow(1-p,3));
-   disk.position.y=.923-.25*(1-p)**3;
-   disk.rotation.x=.22*(1-p)**3;
-  }else{
-   disk.position.z=2+1.23*p;
-   disk.position.y=.923-.63*p*p;
-   disk.rotation.x=.43*p;
-   if(p>=1){disk.visible=false;activeDisk=-1}
-  }
- }
+ const align=Math.min(1,zoom*1.35);
+ pivot.rotation.y=turn-Math.atan2(Math.sin(turn),Math.cos(turn))*align;
  if(press>=0){
   const elapsed=t-pressTime;
   keycaps[press].position.y=.258-.06*Math.sin(Math.PI*Math.min(1,elapsed/240));
   if(elapsed>=240)press=-1;
  }
+ if(pushed){
+  const progress=low?1:Math.max(0,Math.min(1,(t-pushedAt)/220));
+  const push=Math.sin(progress*Math.PI);
+  if(pushed===eject)eject.position.z=1.681-.039*push;
+  else pushed.position.y=.276-.046*push;
+  if(progress===1)pushed=null;
+ }
  const blink=!low&&t%4800<152;
- const updateScreen=screenDirty||lastBlink!==blink||diskMoving;
+ const updateScreen=screenDirty||lastBlink!==blink||travel!==oldTravel||read!==oldRead||
+   (zoomed&&loading==='game');
  if(updateScreen){screenPaint(t);screenDirty=false;lastBlink=blink}
+ // Extend the camera's viewport without changing the initial on-page framing.
+ if(zoomed){
+  const r=canvas.parentElement.getBoundingClientRect();
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  camera.setViewOffset(r.width+(w-r.width)*zoom,r.height+(h-r.height)*zoom,
+    -r.left*(1-zoom),-r.top*(1-zoom),w,h);
+ }
  const camAngle=.338+tilt;
  const side=Math.min(1,Math.abs(Math.sin(turn+.399))+.5*Math.abs(1-Math.cos(turn+.399)));
  const steep=Math.min(1,Math.max(0,tilt-.04)*2.1);
@@ -391,30 +493,46 @@ function draw(t){
  if(zoom>.001){
   world.updateWorldMatrix(true,true);
   const screenPosition=monitor.getWorldPosition(vec(0,0,0));
-  const approach=screenPosition.clone().add(vec(0,.04,Math.max(3.9,5.4/camera.aspect)));
-  camera.position.lerp(approach,zoom);
+  const approach=screenPosition.clone().add(vec(0,0,Math.max(5.96,7.70/camera.aspect)));
+  // Interpolate apparent magnification, so the last part of the trip stays gentle.
+  const scale=dist/(approach.z-screenPosition.z);
+  camera.position.lerp(approach,zoom*scale/(1+(scale-1)*zoom));
   aim.lerp(screenPosition,zoom);
  }
  camera.lookAt(aim);
- if(moving||diskMoving||press>=0||switchMoving)renderer.shadowMap.needsUpdate=true;
- if(dirty||moving||updateScreen||press>=0)renderer.render(scene,camera);
+ if(moving||travel!==oldTravel||press>=0||switchMoving||zoomMoving)renderer.shadowMap.needsUpdate=true;
+ if(dirty||moving||updateScreen||press>=0||zoomed)renderer.render(scene,camera);
+ if(zoomed&&!zoomMoving){
+  if(zoomTarget){
+   const a=monitor.localToWorld(vec(-1.509,1.134,0)).project(camera);
+   const b=monitor.localToWorld(vec(1.509,-1.134,0)).project(camera);
+   const w=canvas.clientWidth/2,h=canvas.clientHeight/2;
+   Object.assign(crt.style,{left:(a.x+1)*w+'px',top:(1-a.y)*h+'px',
+    width:(b.x-a.x)*w+'px',height:(a.y-b.y)*h+'px'});
+  }else{
+   zoomed=false;
+   canvas.classList.remove('in-flight');
+   camera.clearViewOffset();
+   syncSize();
+   renderer.render(scene,camera);
+  }
+  const done=onSettle;onSettle=null;done?.();
+ }
  dirty=false;
- if(moving||diskMoving||press>=0||zoomMoving||switchMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
- else if(!low&&view==='home'&&mode===0)blinkTimer=setTimeout(invalidate,Math.max(25,(blink?153:4801)-t%4800));
+ if(moving||diskMoving||press>=0||pushed||zoomMoving||switchMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
+ else if(!zoomed&&!low&&view==='home'&&mode===0)blinkTimer=setTimeout(invalidate,Math.max(25,(blink?153:4801)-t%4800));
 }
 function invalidate(){
  clearTimeout(blinkTimer);dirty=true;
  if(!scheduled&&!document.hidden)scheduled=requestAnimationFrame(draw);
 }
 function change(page,index){
- const wasProject=view==='projects';
+ window.monitorKey?.();
+ previousTime=performance.now();
  view=page;current=index;
  if(view==='projects'){
-  disks.forEach(g=>g.visible=false);
-  activeDisk=current;animStart=performance.now();
   targetTurn=-.26;targetTilt=.04;
  }else{
-  if(wasProject)animStart=performance.now();
   reset()
  }
  screenDirty=true;invalidate()
@@ -428,9 +546,7 @@ function light(on){
  glow.intensity=on?3.1:0;
  lampLight.intensity=on?13:0;
  lampLens.emissiveIntensity=on?1.1:0;
- switchTarget=on?.32:-.32;
- switchLamp.color.set(on?'#f7b172':'#62351f');
- switchLamp.emissiveIntensity=on?.8:0;
+ switchTarget=on?-.41:.41;
  screenDirty=true;invalidate()
 }
 const ray=new T.Raycaster();
@@ -453,7 +569,7 @@ function click(e){
  if(name==='keys'){
   if(press>=0)keycaps[press].position.y=.258;
   press=keycaps.indexOf(obj);pressTime=performance.now();
-  window.monitorKey?.(keyLetters.get(obj));
+  if(view==='home')window.monitorKey?.(keyLetters.get(obj));
   window.tickSound();
   invalidate();
   return;
@@ -462,34 +578,54 @@ function click(e){
   if(view==='home'){mode=(mode+1)%3;screenDirty=true;invalidate()}
   else if(view==='projects')window.openMonitor?.('promo');
   else window.pageTo('home')
- }else if(name==='eject'||name==='mouse'||name?.startsWith('disk')){
+ }else if(name==='mouse'||name==='eject'){
+  if(pushed===eject)eject.position.z=1.681;
+  else if(pushed)pushed.position.y=.276;
+  pushed=name==='eject'?eject:mouseButtons.includes(obj)?obj:mouseButtons[0];
+  pushedAt=performance.now();invalidate();
+ }else if(name?.startsWith('disk')){
   if(view==='projects')window.projectNext();else window.pageTo('projects');
  }
  if(name)window.tickSound()
 }
-const titles={screen:'Нажми на экран',keys:'Клавиатура',lamp:'Сменить освещение','lamp-switch':'Переключить лампу',mouse:'Открыть проекты',eject:'Сменить дискету'};
-let hoverFrame;
+const titles={screen:'Нажми на экран',keys:'Клавиатура',lamp:'Сменить освещение','lamp-switch':'Переключить лампу',mouse:'Щёлкнуть',eject:'Нажать кнопку'};
+let hoverFrame,hoveredKey;
+const keyHighlight=material('#ffae60');
+function highlightKey(key){
+ if(hoveredKey===key)return;
+ if(hoveredKey)hoveredKey.material=material(ivory);
+ hoveredKey=key;
+ if(hoveredKey)hoveredKey.material=keyHighlight;
+ invalidate();
+}
 function targetHint(e){
  if(hoverFrame)return;
  hoverFrame=requestAnimationFrame(()=>{
   hoverFrame=0;
-  if(drag||!canvas.matches(':hover'))return;
-  const [name]=pick(e);
+  if(drag||zoomed||!canvas.matches(':hover'))return;
+  const [name,obj]=pick(e);
+  highlightKey(keyLetters.has(obj)?obj:null);
   const hint=name&&name.startsWith('disk')?'Открыть проекты':titles[name];
   canvas.title=hint||'Потяни, чтобы повернуть';
   canvas.parentNode.classList.toggle('active-target',!!hint);
  })
 }
-function resize(){
- let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65,1500/Math.max(w,h)));
- renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();invalidate()
+let lastW=0,lastH=0,lastRatio=0;
+function syncSize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w||!h)return;
+ const ratio=Math.min(window.devicePixelRatio||1,1.65,1500/Math.max(w,h));
+ if(w===lastW&&h===lastH&&ratio===lastRatio)return;
+ lastW=w;lastH=h;lastRatio=ratio;
+ renderer.setDrawingBufferSize(w,h,ratio);
+ camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;
 }
 canvas.onpointerdown=e=>{
- if(e.button!==0)return;
+ if(zoomed||e.button!==0)return;
  drag=[e.clientX,e.clientY,targetTurn,targetTilt];canvas.setPointerCapture(e.pointerId)
 };
 canvas.onpointermove=e=>{
+ if(zoomed)return;
  const b=canvas.getBoundingClientRect();
  if(drag){
   targetTurn=drag[2]+(e.clientX-drag[0])*.009;
@@ -497,7 +633,7 @@ canvas.onpointermove=e=>{
   invalidate()
  }else if(e.pointerType==='mouse'){
   targetHint(e);
-  if(low)return;
+  if(low||hoveredKey)return;
   hoverX=(e.clientX-b.left)/b.width*2-1;hoverY=(e.clientY-b.top)/b.height*2-1;
   screenDirty=true;invalidate()
  }
@@ -507,7 +643,7 @@ canvas.onpointerup=e=>{
  drag=null;
 };
 canvas.onpointercancel=()=>drag=null;
-canvas.onpointerleave=()=>{hoverX=hoverY=0;screenDirty=true;invalidate()};
+canvas.onpointerleave=()=>{highlightKey(null);hoverX=hoverY=0;screenDirty=true;invalidate()};
 canvas.onkeydown=e=>{
  if(['ArrowRight','ArrowLeft','Enter','Home'].includes(e.key))e.preventDefault();
  if(e.key==='ArrowRight')targetTurn+=.32;
@@ -516,14 +652,20 @@ canvas.onkeydown=e=>{
  if(e.key==='Enter'){if(view==='projects')window.openMonitor?.('promo');else{mode=(mode+1)%3;screenDirty=true}}
  invalidate();
 };
-new ResizeObserver(resize).observe(canvas);
-document.addEventListener('visibilitychange',invalidate);resize();
-return {change,reset,light,zoom(on){
+new ResizeObserver(invalidate).observe(canvas);
+document.addEventListener('visibilitychange',invalidate);
+window.addEventListener('pageshow',invalidate);
+invalidate();
+return {change,reset,light,zoom(on,mode,done){
  zoomFrom=zoom;
  zoomStarted=performance.now();
  zoomTarget=on?1:0;
- if(on){targetTurn=0;targetTilt=-.19;hoverX=hoverY=0}
- else reset();
- invalidate();
+ onSettle=done;
+ loading=mode;
+ if(on){
+  zoomed=true;drag=null;
+  highlightKey(null);
+ }
+ screenDirty=true;invalidate();
 }};
 }
