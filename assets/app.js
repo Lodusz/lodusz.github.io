@@ -1,11 +1,12 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const projects=[
- ['Такт','tact','Карманный помодоро-таймер. Закрепляется поверх окон, прячется в трей и отмечает конец сессии тремя нотами.','C# · WPF · .NET','#ff5923'],
- ['Evo Messenger','evo-messenger','Мессенджер с отдельными сервисами чата и авторизации. Сообщения идут через WebSocket, события между сервисами — через Kafka.','Go · Gin · Kafka · PostgreSQL','#3b67c5'],
- ['Mini Cloud','go-mini-cloud','S3-совместимое хранилище. Сервер записывает файл по частям и в том же потоке вычисляет контрольную сумму для поиска дубликатов.','Go · Streaming I/O · WAL','#20846d'],
- ['Task Bot','bot-tg-order','Бот для управления задачами в Telegram. Можно добавить задачу, посмотреть весь список и убрать выполненное одной кнопкой.','Go · Telegram Bot API · Docker','#e4a126']
+ ['Такт','tact','Таймер для работы и отдыха. Закрепляется поверх окон и сворачивается в трей.','C# · WPF · .NET','#3758ff','Таймер'],
+ ['Evo Messenger','evo-messenger','Чат на WebSocket. Проследи путь сообщения от отправки до доставки.','Go · Gin · Kafka · PostgreSQL','#238fc5','Мессенджер'],
+ ['Mini Cloud','go-mini-cloud','S3-хранилище. Загружает файл по частям и находит дубликаты.','Go · Streaming I/O · WAL','#229c80','Хранилище'],
+ ['Task Bot','bot-tg-order','Telegram-бот для заказов. Добавь заказ в очередь и отметь его выполненным.','Go · Telegram Bot API · Docker','#905cd7','Бот']
 ];
 let pc,page='home',current=0,audio,sound=false;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function tickSound(){
  if(!sound||!window.AudioContext)return;
  audio??=new AudioContext();
@@ -15,50 +16,196 @@ function tickSound(){
  v.gain.setValueAtTime(.085,t);v.gain.exponentialRampToValueAtTime(.0001,t+.078);
  tone.start(t);tone.stop(t+.08)
 }
+
 function projectAt(i){
  current=i;
- const [name,repo,info,tech]=projects[current];
- $('#project').innerHTML='<h2>'+name+'</h2><p>'+info+'</p><div class="tech">'+tech+'</div>';
- $('#repo').href='https://github.com/Lodusz/'+repo;
- all('.disk').forEach((el,j)=>el.setAttribute('aria-pressed',j===i));
- pc?.change('projects',current)
+ page='projects';
+ all('.disk').forEach((el,j)=>el.classList.toggle('last-open',j===i));
+ pc?.change('projects',i);
 }
-function projectNext(){projectAt((current+1)%projects.length)}
-$('.disks').innerHTML=projects.map(([name,repo,info,tech,hue],i)=>
- '<button class="disk" title="'+name+'" aria-label="'+name+'" data-disk="'+i+'"><svg viewBox="0 0 40 40"><path fill="'+hue+'" d="M3 3h29l5 5v29H3z"/><path fill="#dddcd5" d="M11 3h18v11H11z"/><path fill="#25252b" d="M21 5h5v7h-5z"/><path fill="#fffbed" d="M8 19h24v16H8z"/><text x="20" y="32" fill="#222" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold">0'+(i+1)+'</text></svg></button>').join('');
-function pageTo(next){
+function diskName(i){return projects[i][0]}
+function selectDisk(i){
+ if(document.body.classList.contains('using-crt'))return;
+ if(page!=='projects'&&page!=='home')pageTo('home');
+ projectAt(i);
+ window.openMonitor('promo');
+}
+$('.disks').innerHTML=projects.map(([name,repo,info,tech,hue,type],i)=>
+ '<div class="work-row" style="--disk:'+hue+'">'+
+ '<button class="disk" aria-label="Запустить '+name+'" aria-describedby="description-'+i+'" aria-haspopup="dialog" data-disk="'+i+'">'+
+ '<span class="number">0'+(i+1)+'</span><i class="swatch"></i><b>'+name+'</b><small>'+type+'</small><svg><use href="#play"/></svg></button>'+
+ '<a class="source" href="https://github.com/Lodusz/'+repo+'" target="_blank" rel="noopener" aria-label="Код '+name+' на GitHub" title="'+name+' · '+tech+'"><svg><use href="#code"/></svg></a>'+
+ '<span hidden id="description-'+i+'">'+info+' '+tech+'</span></div>').join('');
+for(const button of all('.disk')){
+ const preview=()=>{if(!document.body.classList.contains('using-crt'))pc?.preview(+button.dataset.disk)};
+ button.onpointerenter=e=>{if(e.pointerType==='mouse')preview()};
+ button.onpointerleave=()=>pc?.preview(null);
+ button.onfocus=()=>{if(button.matches(':focus-visible'))preview()};
+ button.onblur=()=>pc?.preview(null);
+}
+function pageTo(next,remember=true){
+ if(!['home','projects','skills','contact'].includes(next))next='home';
+ const hash='#'+next;
+ if(remember&&location.hash!==hash)history.pushState(null,'',hash);
  page=next;
- all('section').forEach(el=>el.hidden=el.id!==page);
- all('nav button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===page||(page==='skills'&&el.dataset.view==='home')));
- if(page==='projects')projectAt(current);else pc?.change(page,current);
+ const profile=page==='projects'||page==='home';
+ all('.text section').forEach(el=>el.hidden=el.id!==(profile?'home':page)+'-panel');
+ all('nav a').forEach(el=>{
+  if(el.dataset.view===(profile?'projects':page))el.setAttribute('aria-current','page');
+  else el.removeAttribute('aria-current');
+ });
+ if(page==='projects')projectAt(current);
+ else{
+  all('.disk').forEach(el=>el.classList.remove('last-open'));
+  pc?.change(page,current);
+ }
+ document.title=profile?'Maxim Mindavletov — Backend Developer':(page==='skills'?'Опыт и стек':'Контакты')+' — Maxim Mindavletov';
+ if(remember){
+  const active=$('.text section:not([hidden])');
+  active.tabIndex=-1;
+  active.focus({preventScroll:true});
+ }
  if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
 }
+history.scrollRestoration='manual';
+function readRoute(){
+ const [view,id]=location.hash.slice(1).split('/');
+ if(view==='projects'&&id)current=Math.max(0,projects.findIndex(item=>item[1]===id));
+ pageTo(view==='projects'&&!id?'home':view,false);
+}
+window.addEventListener('popstate',()=>{
+ if(document.body.classList.contains('using-crt')){
+  exitMonitor(false);
+  if(page==='projects')history.replaceState(null,'','#projects/'+projects[current][1]);
+  return;
+ }
+ readRoute();
+ if(history.state?.monitor&&page==='projects')window.openMonitor('promo',false);
+});
+if(history.state?.monitor)history.replaceState(null,'',location.href);
+
 function switchIcon(btn,id,label){btn.title=label;btn.setAttribute('aria-label',label);btn.querySelector('use').setAttribute('href','#'+id)}
+function applyTheme(night){
+ document.body.classList.toggle('night',night);
+ switchIcon($('#lightKey'),night?'sun':'moon',night?'Светлая тема':'Тёмная тема');
+ pc?.light(night);
+ repaintSignature();
+}
+function displayAngle(deg){
+ const value=Math.round(deg);
+ $('#angle').value=value;
+ $('#degrees').textContent=value+'°';
+ $('.ruler').style.setProperty('--angle',((value+180)/3.6)+'%');
+}
+$('#angle').oninput=e=>pc?.rotate?.(+e.target.value);
+let copyTimer;
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button,a');if(!b)return;
  const {view,disk,tab}=b.dataset;
- if(view)pageTo(view);
- if(disk!==undefined)projectAt(+disk);
+ if(view){
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  e.preventDefault();
+  if(view==='projects'){
+   pageTo('home');
+   $('.work').scrollIntoView({block:'nearest',behavior:reduceMotion.matches?'instant':'smooth'});
+  }else pageTo(view);
+ }
+ if(disk!==undefined)selectDisk(+disk);
  if(tab){
   all('.tab').forEach(el=>el.setAttribute('aria-pressed',el===b));
   $('#jobs').hidden=tab!=='jobs';$('#stack').hidden=tab!=='stack';
  }
  if(b.id==='lightKey'){
-  const night=document.body.classList.toggle('night');
-  switchIcon(b,night?'sun':'moon',night?'Дневной режим':'Ночной режим');pc?.light(night)
+  const night=!document.body.classList.contains('night');
+  applyTheme(night);
+  try{localStorage.setItem('lodusz-theme',night?'night':'day')}catch{}
  }
  if(b.id==='soundKey'){
-  sound=!sound;switchIcon(b,sound?'sound':'mute',sound?'Выключить звук':'Включить звук')
+  sound=!sound;
+  b.setAttribute('aria-pressed',sound);
+  b.title=sound?'Выключить звук':'Включить звук';
+  b.setAttribute('aria-label',b.title);
+  b.querySelector('em').textContent=sound?'вкл':'выкл';
  }
  if(b.id==='reset')pc?.reset();
- if(b.id==='next')projectNext();
  if(b.id==='copy'){
-  try{await navigator.clipboard.writeText('@continuzzz');b.textContent='Скопировано!'}
-  catch{b.textContent='@continuzzz';const selection=window.getSelection();selection.selectAllChildren(b)}
-  setTimeout(()=>b.textContent='Скопировать ник',2400);
+  const msg=$('#copied');
+  clearTimeout(copyTimer);
+  try{await navigator.clipboard.writeText('@continuzzz');msg.textContent='Скопировано'}
+  catch{msg.textContent='@continuzzz';window.getSelection().selectAllChildren(msg)}
+  copyTimer=setTimeout(()=>msg.textContent='',3000);
  }
- tickSound()
+ tickSound();
 });
+function updateTime(){
+ const now=new Date(),offset=-now.getTimezoneOffset();
+ $('#local-time').textContent=now.toTimeString().slice(0,8);
+ $('#zone').textContent='UTC'+(offset>=0?'+':'−')+Math.floor(Math.abs(offset)/60)+(offset%60?':'+String(Math.abs(offset%60)).padStart(2,'0'):'');
+}
+updateTime();
+setInterval(()=>{if(!document.hidden)updateTime()},1000);
+
+// Keep the actual button label intact while a brief glyph sweep runs over it.
+for(const label of all('.solid span,.disk b')){
+ const button=label.parentElement,original=label.textContent;
+ const glyphs='01+*=/[]_';
+ let frame;
+ function restore(){
+  cancelAnimationFrame(frame);
+  label.removeAttribute('data-effect');
+  label.classList.remove('scrambling');
+ }
+ button.addEventListener('pointerenter',e=>{
+  if(reduceMotion.matches||e.pointerType!=='mouse')return;
+  restore();
+  const start=performance.now();
+  function sweep(t){
+   const f=Math.floor((t-start)/28);
+   if(f>=original.length+3){restore();return}
+   label.dataset.effect=[...original].map((c,i)=>i<=f&&i>f-3&&c!==' '?glyphs[(f+i*3)%glyphs.length]:c).join('');
+   label.classList.add('scrambling');
+   frame=requestAnimationFrame(sweep);
+  }
+  frame=requestAnimationFrame(sweep);
+ });
+ button.addEventListener('pointerleave',restore);
+}
+
+// A small orbital wire sculpture next to the name. It rests between gestures.
+function signature(){
+ const art=$('#knot'),ctx=art.getContext('2d');
+ let frame=0,turn=0,target=0;
+ function draw(){
+  ctx.clearRect(0,0,216,172);
+  ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--signal').trim();ctx.lineWidth=2.8;
+  const sin=Math.sin,cos=Math.cos;
+  for(let i=0;i<36;i++){
+   const a=i/36*2*Math.PI;
+   ctx.beginPath();
+   for(let j=0;j<=42;j++){
+    const b=j/42*2*Math.PI;
+    const r=65+(27+6*sin(3*a+turn))*cos(b);
+    const x=r*cos(a),y=r*sin(a),z=36*sin(b)+19*Math.sin(2*a+turn);
+    const rot=-.45+.22*sin(turn);
+    const h=y*.51+z*.86;
+    ctx.lineTo(108+x*cos(rot)-h*sin(rot),86+x*sin(rot)+h*cos(rot));
+   }
+   ctx.stroke();
+  }
+ }
+ function spin(){
+  turn+=(target-turn)*.085;
+  draw();
+  if(Math.abs(target-turn)>.002)frame=requestAnimationFrame(spin);
+  else frame=0;
+ }
+ function animate(){if(!reduceMotion.matches&&!frame)frame=requestAnimationFrame(spin)}
+ $('#name').onpointerenter=()=>{target+=Math.PI;animate()};
+ $('#name').onpointermove=e=>{if(e.pointerType==='mouse'){target+=e.movementX*.009;animate()}};
+ draw();
+ return draw;
+}
+const repaintSignature=signature();
 // Retain the same project demos on browsers without hardware acceleration.
 function fallback(){
  if(document.body.classList.contains('no-gl'))return;
@@ -68,36 +215,38 @@ function fallback(){
  $('#fallback').hidden=false;
  $('.hint').hidden=true;
  const glass=$('#lite-screen'),base=$('#lite-pc');
- let face=0;
+ let face=0,peek=null;
  function refresh(){
-  $('#lite-disks').innerHTML=$('.disk').innerHTML;
+  $('#lite-disks').innerHTML='<svg viewBox="0 0 40 40"><path fill="var(--disk-color)" d="M3 3h29l5 5v29H3z"/><path fill="#dddcd5" d="M11 3h18v11H11z"/><path fill="#25252b" d="M21 5h5v7h-5z"/><path fill="#fffbed" d="M8 19h24v16H8z"/><text x="20" y="32" fill="#222" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold">0'+(current+1)+'</text></svg>';
   base.classList.toggle('has-disk',page==='projects');
   base.style.setProperty('--disk-color',projects[current][4]);
   const home=['<i class="lite-smile"></i>','MAXIM OS<br>&gt; HELLO, WORLD_','GO + JAVA'][face];
-  const preview=['25:00','EVO<br>MESSENGER','MINI CLOUD','TASK BOT'][current];
-  glass.innerHTML=page==='projects'?'<small>A:/PROJECTS/0'+(current+1)+'</small>'+preview+'<small>▶ ЗАПУСТИТЬ</small>':
-   page==='contact'?'@continuzzz':page==='skills'?'GO + JAVA<br>2GIS':home;
-  glass.setAttribute('aria-label',page==='projects'?'Запустить '+projects[current][0]:'Сменить изображение');
+  const preview=['25:00','EVO<br>MESSENGER','MINI CLOUD','TASK BOT'][peek??current];
+  glass.innerHTML=peek!==null?preview:page==='projects'?'<small>A:/PROJECTS/0'+(current+1)+'</small>'+preview+'<small>▶ ЗАПУСТИТЬ</small>':
+   page==='contact'?'<svg style="width:12cqw;height:12cqw"><use href="#plane"/></svg>@continuzzz':page==='skills'?'GO + JAVA<br>2GIS':home;
+  glass.setAttribute('aria-label',page==='projects'?'Запустить '+projects[current][0]:page==='contact'?'Открыть Telegram':page==='skills'?'Опыт и технологии':'Сменить изображение');
  }
- $('#lite-lamp').onclick=()=>$('#lightKey').click();
- $('#lite-disks').onclick=()=>page==='projects'?projectNext():pageTo('projects');
+ $('#lite-lamp').onclick=e=>{e.stopPropagation();$('#lightKey').click()};
+ $('#lite-disks').onclick=()=>selectDisk(page==='projects'?(current+1)%projects.length:0);
  glass.onclick=()=>{
   if(page==='projects')window.openMonitor('promo');
   else if(page==='home'){face=(face+1)%3;refresh()}
-  else pageTo('home');
+  else if(page==='contact')$('#telegram').click();
+  else $('.tab[aria-pressed=false]').click();
  };
  for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
   const line=document.createElement('div');
   for(const key of row){
    const cap=document.createElement('button');
    cap.textContent=key;
-   cap.onclick=()=>{if(page==='home')window.monitorKey?.(key)};
+   cap.onclick=()=>{if(page==='home'||page==='projects')window.monitorKey?.(key)};
    line.append(cap);
   }
   $('#lite-keys').append(line);
  }
  pc={
-  change(){window.monitorKey?.();refresh()},
+  preview(i){peek=i;refresh()},
+  change(){peek=null;window.monitorKey?.();refresh()},
   reset(){face=0;refresh()},
   light(){},
   zoom(on,mode,done){
@@ -124,3 +273,5 @@ try{
   $('#model').addEventListener('webglcontextlost',fallback,{once:true});
  }
 }catch(e){console.warn('3D unavailable, using lightweight view.',e);fallback()}
+try{if(localStorage.getItem('lodusz-theme')==='night')applyTheme(true)}catch{}
+if(location.hash)readRoute();

@@ -11,31 +11,112 @@ const icons=[
 function icon(index){
  return '<svg viewBox="0 0 8 7" aria-hidden="true">'+icons[index].map((row,y)=>[...row].map((p,x)=>p==='#'?'<rect x="'+x+'" y="'+y+'" width="1" height="1"/>':'').join('')).join('')+'</svg>';
 }
+// Mount a demo once per visit. Hidden programs keep their own DOM and timers.
+const appButtons=projects.map(([name],index)=>{
+ const button=document.createElement('button');
+ button.setAttribute('aria-label',name);
+ button.title=name;
+ button.innerHTML=icon(index)+'<span>'+['Такт','Evo','Cloud','Bot'][index]+'</span>';
+ button.onclick=()=>switchDemo(index);
+ $('#apps').append(button);
+ return button;
+});
+const panels=new Map();
+function showDemo(index,direction=0){
+ const game=index===4;
+ crt.dataset.app=['tact','evo','cloud','bot','arcade'][index];
+ $('#badge').innerHTML=icon(index);
+ $('#program').textContent=game?'Dota Run':projects[index][0];
+ $('#launcher').hidden=game;
+ $('#local').textContent=game?'Аркада':'0'+(index+1)+' / 04';
+ $('#program').title=game?'Dota Run':projects[index][3];
+ $('#apps').style.setProperty('--slot',index);
+ appButtons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+ if(game){arcade(desktop,session.signal);return}
+ const outgoing=desktop.querySelector('.demo-panel:not([hidden]):not([inert])');
+ for(const [i,panel] of panels){
+  panel.getAnimations?.().forEach(a=>a.cancel());
+  panel.inert=index!==i;
+  panel.hidden=index!==i;
+ }
+ if(!panels.has(index)){
+  const panel=document.createElement('div');
+  panel.className='demo-panel';
+  panel.setAttribute('role','region');
+  panel.setAttribute('aria-label',projects[index][0]);
+  panels.set(index,panel);
+  desktop.append(panel);
+  [tactDemo,chatDemo,cloudDemo,botDemo][index](panel,session.signal);
+ }
+ const panel=panels.get(index);
+ for(const log of panel.querySelectorAll('[role=log]'))log.scrollTop=log.scrollHeight;
+ if(direction&&!reduceMotion.matches&&panel.animate){
+  if(outgoing&&outgoing!==panel){
+   outgoing.hidden=false;
+   const exit=outgoing.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(-direction*13)+'%)'}],
+    {duration:155,easing:'ease-in',fill:'forwards'});
+   exit.onfinish=()=>{if(outgoing.inert)outgoing.hidden=true;exit.cancel()};
+  }
+  panel.animate([{opacity:0,transform:'translateX('+direction*14+'%)'},{opacity:1,transform:'none'}],
+   {duration:305,delay:115,fill:'backwards',easing:'cubic-bezier(.16,.82,.22,1)'});
+ }
+}
+function switchDemo(index,direction=Math.sign(index-current)){
+ if(phase!=='inside'||modeInside!=='promo'||index===current)return;
+ const refocus=desktop.contains(document.activeElement);
+ projectAt(index);
+ history.replaceState({monitor:true},'','#projects/'+projects[current][1]);
+ showDemo(index,direction);
+ if(refocus)appButtons[index].focus({preventScroll:true});
+ tickSound();
+}
+function cycleDemo(step){switchDemo((current+step+projects.length)%projects.length,step)}
+$('#prev-app').onclick=()=>cycleDemo(-1);
+$('#next-app').onclick=()=>cycleDemo(1);
+// A horizontal swipe on the glass works alongside taps, scrolling and text editing.
+let swipe;
+desktop.addEventListener('pointerdown',e=>{
+ swipe=null;
+ if(e.pointerType!=='touch'||!e.isPrimary||modeInside!=='promo')return;
+ if(e.target.closest('button,input,select')||e.clientX<22||innerWidth-e.clientX<22)return;
+ swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+desktop.addEventListener('pointercancel',()=>swipe=null);
+desktop.addEventListener('pointerup',e=>{
+ if(!swipe||swipe.id!==e.pointerId)return;
+ const x=e.clientX-swipe.x,y=e.clientY-swipe.y;
+ swipe=null;
+ if(Math.abs(x)>Math.max(51,Math.abs(y)*1.7))cycleDemo(x<0?1:-1);
+});
 function enter(){
  if(phase!=='entering')return;
  phase='inside';
- const index=modeInside==='game'?4:current;
- crt.dataset.app=['tact','evo','cloud','bot','arcade'][index];
- $('#badge').innerHTML=icon(index);
- $('#program').textContent=index===4?'Dota Run':projects[index][0];
- $('#local').textContent=index===4?'Аркада':'Локальное демо';
  crt.hidden=false;
- [tactDemo,chatDemo,cloudDemo,botDemo,arcade][index](desktop,session.signal);
- (desktop.querySelector('[data-focus]')||leave).focus({preventScroll:true});
+ showDemo(modeInside==='game'?4:current);
+ (desktop.querySelector('[data-focus]')||(modeInside==='game'?leave:appButtons[current])).focus({preventScroll:true});
+}
+function lockPage(locked){
+ $('.page').inert=locked;
+ // Mirror the disabled state on the launchers until the camera is back.
+ for(const button of all('.disk'))button.disabled=locked;
 }
 function exitComplete(){
  phase='outside';
- $('.page').inert=false;
- document.body.classList.remove('using-crt');
- returnFocus?.focus({preventScroll:true});
+ lockPage(false);
+ document.body.classList.remove('using-crt','at-screen');
+ const previousButton=returnFocus?.matches?.('.disk');
+ const target=previousButton?all('.disk')[current]:returnFocus;
+ target?.focus({preventScroll:true});
+ if(previousButton)target.scrollIntoView({block:'nearest'});
 }
-function exitMonitor(){
+function exitMonitor(restoreHistory=true){
  if(!['entering','inside'].includes(phase))return;
  phase='leaving';
+ if(restoreHistory&&history.state?.monitor)history.back();
  session.abort();
+ panels.clear();swipe=null;
  crt.hidden=true;
  desktop.replaceChildren();
- document.body.classList.remove('at-screen');
  if(pc)pc.zoom(false,modeInside,exitComplete);
  else exitComplete();
 }
@@ -44,27 +125,41 @@ window.restoreMonitor=()=>{
  if(phase==='entering')enter();
  if(phase==='leaving')exitComplete();
 };
-window.openMonitor=mode=>{
+window.openMonitor=(mode,remember=true)=>{
  if(phase!=='outside')return;
  phase='entering';modeInside=mode;typed='';
  session=new AbortController();
+ if(remember&&mode==='promo')history.pushState({monitor:true},'','#projects/'+projects[current][1]);
  returnFocus=document.activeElement;
- $('.page').inert=true;
+ lockPage(true);
  document.body.classList.add('using-crt','at-screen');
  if(pc)pc.zoom(true,mode,enter);
  else enter();
 };
-leave.onclick=exitMonitor;
-$('#promo-key').onclick=()=>openMonitor('promo');
+leave.onclick=()=>exitMonitor();
 window.monitorKey=key=>{
  if(phase!=='outside')return;
  if(!key){typed='';return}
  typed=(typed+key.toLowerCase()).slice(-4);
- if(page==='home'&&typed==='dota')openMonitor('game');
+ if((page==='home'||page==='projects')&&typed==='dota')openMonitor('game');
 };
 document.addEventListener('keydown',e=>{
+ if(phase==='inside'&&modeInside==='promo'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&
+    !e.target.closest('input,textarea,select,[contenteditable]')&&['ArrowRight','ArrowLeft'].includes(e.key)){
+  e.preventDefault();
+  const onApp=e.target.closest('#apps');
+  cycleDemo(e.key==='ArrowRight'?1:-1);
+  if(onApp)appButtons[current].focus({preventScroll:true});
+  return;
+ }
+ if(e.key==='Tab'&&phase==='inside'){
+  const controls=all('#crt :is(button,input,select):not([disabled])').filter(el=>!el.closest('[inert]')&&el.getClientRects().length);
+  const first=controls[0],last=controls.at(-1);
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+ }
  if(e.key==='Escape'){
-  if(phase==='outside')pageTo('home');
+  if(phase==='outside'&&page!=='home')pageTo('home');
   else exitMonitor();
   return;
  }
@@ -96,7 +191,7 @@ function tactDemo(root,signal){
  }
  function update(){
   toggle.textContent=deadline?'Пауза':!remaining?'Ещё раз':remaining===duration?'Старт':'Продолжить';
-  note.textContent=deadline?'Идёт отсчёт. Можно поставить на паузу.':!remaining?'Время вышло! Выбери следующую сессию.':remaining===duration?'Выбери длительность и нажми «Старт».':'На паузе. Остаток времени сохранён.';
+  note.textContent=deadline?'Таймер работает во всех вкладках демо.':!remaining?'Время вышло! Выбери следующую сессию.':remaining===duration?'Выбери длительность и нажми «Старт».':'На паузе.';
   $('#clock').classList.toggle('ticking',!!deadline);
  }
  function reset(seconds){
@@ -115,8 +210,8 @@ function tactDemo(root,signal){
 }
 
 // Replayable, inspectable backend steps shared by the three simulations.
-function trace(steps,signal){
- const panel=$('#trace');
+function trace(root,steps,signal){
+ const panel=root.querySelector('.trace');
  panel.innerHTML='<div class="route"></div><div class="explain" role="status"></div>';
  const explain=panel.lastElementChild;
  let busy=false;
@@ -132,7 +227,7 @@ function trace(steps,signal){
   return b;
  });
  show(0);
- return (action,finish,ms=1550)=>{
+ return (action,finish,ms=1250)=>{
   if(busy)return;
   busy=true;
   nodes.forEach(b=>b.disabled=true);
@@ -150,16 +245,16 @@ function trace(steps,signal){
 }
 function chatDemo(root,signal){
  root.innerHTML=`<div class="workspace">
- <div class="messages" role="log"><div class="bubble">Привет! Отправь сообщение, чтобы увидеть его путь.</div></div>
+ <div class="messages" role="log"><div class="bubble">Отправь сообщение и проследи его путь.</div></div>
  <form><input aria-label="Сообщение" maxlength="160" placeholder="Напиши сообщение…" required autocomplete="off"><button class="primary">Отправить</button></form>
- <div id="trace"></div></div>`;
- const log=$('.messages'),form=$('#desktop form'),send=form.querySelector('button'),input=form.querySelector('input');
- const animate=trace([
-  ['WebSocket','Клиент отправляет текст по открытому соединению. Его не нужно создавать для каждого сообщения.'],
-  ['Chat','Сервис чата проверяет доступ к диалогу и присваивает сообщению номер. За вход в аккаунт отвечает Auth.'],
-  ['PostgreSQL','База сохраняет запись в истории чата. При повторном входе клиент запросит эту историю.'],
-  ['Kafka','Чат публикует событие. Другие сервисы могут получить его независимо друг от друга.'],
-  ['Клиент','Клиент собеседника получает сообщение по WebSocket. В чате появляется отметка о доставке.']
+ <div class="trace"></div></div>`;
+ const log=$('.messages'),form=root.querySelector('form'),send=form.querySelector('button'),input=form.querySelector('input');
+ const animate=trace(root,[
+  ['WebSocket','WebSocket держит соединение открытым. По нему чат отправляет сообщения.'],
+  ['Chat','Сервис чата проверяет доступ к диалогу и присваивает сообщению номер.'],
+  ['PostgreSQL','PostgreSQL сохраняет сообщение в истории чата.'],
+  ['Kafka','Чат публикует событие в Kafka. Сервисы доставки и уведомлений читают его независимо.'],
+  ['Клиент','Собеседник получает сообщение по WebSocket. В чате появляется отметка о доставке.']
  ],signal);
  let serial=0;
  form.onsubmit=e=>{
@@ -176,7 +271,7 @@ function chatDemo(root,signal){
    log.scrollTop=log.scrollHeight;
   },()=>{
    send.disabled=false;
-   return 'Доставлено ✓✓  Нажми на этап, чтобы прочитать пояснение ещё раз, или отправь следующее сообщение.';
+   return 'Доставлено ✓✓  Выбери этап, чтобы узнать подробности.';
   });
  };
 }
@@ -185,15 +280,15 @@ function cloudDemo(root,signal){
  <div class="storage"><div class="drive-icon">${icon(2)}</div>
  <div class="meter"><div id="object">0 объектов · 0 КБ</div><div class="chunks">${'<i></i>'.repeat(16)}</div><div id="checksum">Выбери файл для загрузки</div></div></div>
  <form><select aria-label="Тестовый файл"><option value="16">logs.txt · 16 КБ</option><option value="32">metrics.csv · 32 КБ</option></select><button class="primary">Загрузить</button></form>
- <div id="trace"></div></div>`;
- const form=$('#desktop form'),pick=form.querySelector('select'),upload=form.querySelector('button');
+ <div class="trace"></div></div>`;
+ const form=root.querySelector('form'),pick=form.querySelector('select'),upload=form.querySelector('button');
  const store=new Map(),parts=all('.chunks i');
- const run=trace([
-  ['PUT','Сервер получает имя объекта и размер файла. В этом демо образцы создаются в памяти браузера.'],
-  ['Поток','Сервер читает данные частями. В реальном хранилище блоки можно писать на диск сразу, без полной копии в памяти.'],
-  ['Хеш','По мере чтения сервер считает контрольную сумму. По ней он ищет уже сохранённые данные.'],
-  ['WAL','Сервер записывает намерение изменить индекс в журнал. После сбоя журнал помогает восстановить изменения.'],
-  ['Индекс','Индекс связывает имя объекта с данными. Запрос GET находит по этому имени нужный файл.']
+ const run=trace(root,[
+  ['PUT','PUT передаёт серверу имя и содержимое файла. В демо всё остаётся в памяти браузера.'],
+  ['Поток','Файл идёт по частям. Сервер может записывать блоки на диск по мере поступления.'],
+  ['Хеш','Сервер считает контрольную сумму и ищет совпадения с загруженными файлами.'],
+  ['WAL','Изменения сначала попадают в журнал WAL. После сбоя по нему можно восстановить индекс.'],
+  ['Индекс','Индекс связывает имя файла с данными. GET находит и возвращает файл по имени.']
  ],signal);
  form.onsubmit=e=>{
   e.preventDefault();if(upload.disabled)return;
@@ -230,45 +325,45 @@ function cloudDemo(root,signal){
   },()=>{
    upload.disabled=pick.disabled=false;
    return duplicate?'Дубликат найден. Объём хранилища остался прежним.':'Файл сохранён в памяти демо. Загрузи его ещё раз, чтобы проверить поиск дубликатов.';
-  },1600);
+  },1350);
  };
 }
 function botDemo(root,signal){
  root.innerHTML=`<div class="bot-intro">
  <div class="robot">${icon(3)}</div>
  <b>Бот для заказов</b>
- <div>Создай тестового бота и прими первый заказ.<br>Всё останется внутри демо.</div>
+ <div>Прими первый заказ в тестовом чате.</div>
  <button class="primary" data-focus>Создать бота</button></div>`;
  $('.bot-intro button').onclick=()=>{
   root.innerHTML=`<div class="workspace">
   <div class="orders" role="log"><div class="online">● Бот создан · @orders_demo</div><div class="empty">Что добавим в заказ?</div></div>
   <form><input placeholder="Например, латте" aria-label="Название заказа" maxlength="48" autocomplete="off" required><select aria-label="Количество"><option>1 шт.</option><option>2 шт.</option><option>3 шт.</option><option>4 шт.</option><option>5 шт.</option></select><button class="primary">Создать заказ</button></form>
-  <div id="trace"></div></div>`;
-  const form=$('#desktop form'),input=form.querySelector('input'),qty=form.querySelector('select'),submit=form.querySelector('button'),list=$('.orders');
-  const animate=trace([
-   ['Telegram','Введи название и количество. В Telegram такое сообщение приходит боту как обновление через Bot API.'],
-   ['Go','Обработчик на Go проверяет текст, разбирает количество и формирует задачу для списка заказов.'],
-   ['Заказы','Бот добавляет задачу в список и возвращает кнопку, которой можно отметить заказ выполненным.']
+  <div class="trace"></div></div>`;
+  const form=root.querySelector('form'),input=form.querySelector('input'),qty=form.querySelector('select'),submit=form.querySelector('button'),list=$('.orders');
+  const animate=trace(root,[
+   ['Telegram','Введи название и количество. Бот получает заказ через Telegram Bot API.'],
+   ['Go','Обработчик на Go проверяет название и количество, затем формирует заказ.'],
+   ['Заказы','Бот ставит заказ в очередь и добавляет кнопку «Выполнить».']
   ],signal);
   let serial=0;
   form.onsubmit=e=>{
    e.preventDefault();
    const title=input.value.trim();
    if(!title||submit.disabled)return;
-   $('.empty')?.remove();
+   root.querySelector('.empty')?.remove();
    submit.disabled=true;
    const row=document.createElement('div'),label=document.createElement('span'),action=document.createElement('button');
    label.textContent='#'+String(++serial).padStart(2,'0')+'  '+title+' × '+qty.value;
    row.className='order';row.append(label,action);list.append(row);
    input.value='';qty.selectedIndex=0;
    action.disabled=true;
-   action.onclick=()=>{row.remove();$('.explain').textContent='Заказ выполнен и убран из очереди. Можно создать следующий.'};
+   action.onclick=()=>{row.remove();root.querySelector('.explain').textContent='Готово. Заказ убран из очереди.'};
    animate(i=>{
     action.textContent=['Отправка…','Проверка…','Принят ✓'][i];
     list.scrollTop=list.scrollHeight;
    },()=>{
     action.textContent='Выполнить';action.disabled=submit.disabled=false;
-    return 'Заказ создан. Нажми «Выполнить», чтобы убрать его из очереди, или добавь ещё один.';
+    return 'Заказ в очереди. Нажми «Выполнить», когда он будет готов.';
    },1100);
   };
  };
