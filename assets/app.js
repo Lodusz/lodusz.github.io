@@ -174,6 +174,21 @@ function updateTime(){
 updateTime();
 setInterval(()=>{if(!document.hidden)updateTime()},1000);
 
+// One line of real text. CSS rolls each letter through the same clipped line.
+for(const label of all('#name,.logo > span')){
+ const name=label.textContent;
+ if(label.id==='name')label.setAttribute('aria-label',name);
+ label.classList.add('rolling-name');
+ const step=Math.min(18,210/(name.length-1));
+ label.replaceChildren(...Array.from(name,(char,index)=>{
+  const letter=document.createElement('span');
+  letter.textContent=char;
+  letter.setAttribute('aria-hidden','true');
+  letter.style.setProperty('--delay',Math.round(index*step)+'ms');
+  return letter;
+ }));
+}
+
 // Render a single string in a stable slot. Each control keeps its accessible name.
 for(const label of all('nav a span,.disk b,#musicKey span')){
  const button=label.parentElement,original=label.textContent;

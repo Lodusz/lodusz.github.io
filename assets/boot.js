@@ -17,47 +17,43 @@
   boot.remove();
  };
 
- function target(rect){
-  if(typeof pc==='object'&&pc?.bootScreen)return pc.bootScreen(rect);
-  const lite=document.getElementById('lite-screen').getBoundingClientRect();
-  if(lite.width)return {transform:'translate('+(lite.left-rect.left)+'px,'+(lite.top-rect.top)+'px) scale('+
-    lite.width/rect.width+','+lite.height/rect.height+')'};
+ // Simulated telemetry for a Go real-time bidding service.
+ const throughput=boot.querySelector('.boot-log strong');
+ after(1650,()=>throughput.textContent='48,104 rps');
+ after(1880,()=>throughput.textContent='48,372 rps');
+
+ function pullBackLite(rect){
+  const base=document.getElementById('lite-pc');
+  const r=document.getElementById('lite-screen').getBoundingClientRect();
+  if(!r.width)return;
+  const b=base.getBoundingClientRect();
+  const x=r.left+r.width/2,y=r.top+r.height/2;
+  const dx=rect.left+rect.width/2-x,dy=rect.top+rect.height/2-y;
+  const start='translate('+dx+'px,'+dy+'px) scale('+rect.width/r.width+')';
+  const shot=base.animate([{transform:start},{transform:'none'}],{
+   duration:1120,delay:200,easing:'ease-in-out',fill:'backwards'
+  });
+  base.style.transformOrigin=(x-b.left)+'px '+(y-b.top)+'px';
+  shot.onfinish=close;
+  return ()=>{shot.cancel();base.style.removeProperty('transform-origin')};
  }
 
- // The display texture is already painted by the first Three.js frame.
- after(940,()=>{
-  let face=target(screen.getBoundingClientRect())?.face;
-  const smile=document.querySelector('#lite-screen .lite-smile');
-  if(!face&&smile){
-   face=document.createElement('div');
-   face.append(smile.cloneNode(true));
-  }
-  if(!face)return;
-  face.className='boot-face';
-  screen.append(face);
-  boot.querySelector('.boot-prompt').animate([{opacity:1},{opacity:0}],{duration:115,fill:'forwards'});
-  boot.addEventListener('close',()=>face.remove(),{once:true});
- });
- after(1210,()=>{
+ after(2090,()=>{
   if(!screen.animate||motion.matches){close();return}
-  const rect=screen.getBoundingClientRect(),end=target(rect);
-  if(!end){
+  const rect=screen.getBoundingClientRect();
+  const stop=typeof pc==='object'&&pc?.pullBack?pc.pullBack(rect,close):pullBackLite(rect);
+  if(!stop){
    boot.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}).onfinish=close;
    return;
   }
+  boot.addEventListener('close',stop,{once:true});
   window.addEventListener('resize',close,options);
-  const timing={duration:820,easing:'cubic-bezier(.58,.02,.12,1)'};
-  // Keep the computer behind the glass during the crossfade, even on wide screens.
-  const center=new DOMPoint(rect.width/2,rect.height/2);
-  const dest=center.matrixTransform(new DOMMatrix(end.transform));
-  const shift='translate('+(center.x-dest.x/dest.w)+'px,'+(center.y-dest.y/dest.w)+'px)';
-  const desk=document.getElementById('stage').animate([{transform:shift},{transform:'none'}],timing);
-  boot.addEventListener('close',()=>desk.cancel(),{once:true});
-  const fade=(el,delay,time)=>el.animate([{opacity:1},{opacity:0}],{duration:time,delay,fill:'forwards'});
-  fade(boot.querySelector('button'),0,150);
-  fade(boot.querySelector('.boot-paper'),305,425);
-  fade(screen,625,195);
-  screen.animate([{transform:'none'},{transform:end.transform}],timing).onfinish=close;
+  boot.classList.add('revealing');
+  // Crossfade while both screens are aligned, before the camera starts moving.
+  const fade=(el,ms)=>el.animate([{opacity:1},{opacity:0}],{duration:ms,easing:'ease-in-out',fill:'forwards'});
+  fade(boot.querySelector('button'),140);
+  fade(boot.querySelector('.boot-paper'),365);
+  fade(screen,235);
  });
 
  // Sample a strip of silver and sage at varying heights to get ripples.
@@ -79,11 +75,11 @@
  let last=-100;
  function reflect(now){
   const ms=now-boot.startedAt;
-  if(!boot.open||ms>1250)return;
+  if(!boot.open||ms>2200)return;
   requestAnimationFrame(reflect);
   if(ms-last<32)return;
   last=ms;
-  const t=ms*.0019;
+  const t=ms*.00155;
   for(let y=0;y<h;y++){
    const v=y/h,phase=cos(v*5.2+t)*1.5;
    for(let x=0;x<w;x++){

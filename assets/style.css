@@ -1,5 +1,5 @@
-@font-face{font-family:Onest;src:url(onest.ttf?v=46cda9786ca3);font-weight:100 900;font-display:swap}
-@font-face{font-family:Jersey;src:url(jersey10.ttf?v=46cda9786ca3);font-display:swap}
+@font-face{font-family:Onest;src:url(onest.ttf?v=a108fb4a36bc);font-weight:100 900;font-display:swap}
+@font-face{font-family:Jersey;src:url(jersey10.ttf?v=a108fb4a36bc);font-display:swap}
 *{box-sizing:border-box}
 :root{
  --paper:#f4f4f2;--ink:#141415;--sub:#505052;--muted:#646466;
@@ -34,32 +34,39 @@ html:has(#boot[open]){overflow:hidden}
 #boot::backdrop{background:transparent}
 .boot-paper{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,var(--contrast),transparent 65%),var(--paper)}
 .boot-screen{
- position:relative;width:min(410px,81vw,74svh);aspect-ratio:4/3;container-type:inline-size;
+ position:relative;width:min(454px,88vw,83svh);aspect-ratio:4/3;container-type:inline-size;
  border-radius:8% / 10.6%;transform-origin:0 0;isolation:isolate;overflow:hidden;
  background:radial-gradient(ellipse at 70% 120%,#a7c7b5,#26352f 40%,#101817 70%);
  box-shadow:inset 0 0 0 1px #171e1c,0 1px 3px #090f0c44,0 18px 35px -18px #131a1547}
-.boot-screen:after,.boot-flow,.boot-face{position:absolute;inset:0;width:100%;height:100%}
+.boot-screen:after,.boot-flow{position:absolute;inset:0;width:100%;height:100%}
 .boot-screen:after{content:'';border-radius:inherit;pointer-events:none;
  background:repeating-linear-gradient(#04161314 0 1px,transparent 1px 3px),linear-gradient(156deg,#ffffff33,transparent 22%);
  box-shadow:inset 0 1px 2px 1px #fff9,inset 0 -2px 5px #000b,inset 0 0 14px #0009,inset 0 0 0 1px #19201e}
-.boot-prompt{position:absolute;left:8.5%;top:11.5%;color:#fbfcf9;letter-spacing:-.03em;
- font:500 clamp(12px,3.55cqw,16px)/1.4 var(--mono);text-shadow:0 1px 6px #000a}
-.boot-prompt>div{display:flex;align-items:center}
-.boot-prompt i{width:.55em;height:.55em;background:#bdf6c8;border-radius:50%;box-shadow:0 0 9px #a0ffabb3;margin-right:.65em}
-.boot-prompt span{color:#c3d6c9;margin-left:.6em}
-.boot-command{font-size:1.32em;margin-top:.5em;letter-spacing:0}
-.boot-command span{margin:0 .55em 0 0;color:#cbf5c9}
-.boot-command b{font-weight:500;overflow:hidden;white-space:pre;width:8ch;animation:boot-type .48s steps(8,end) .1s backwards}
-.boot-command i{height:1.03em;border-radius:0;margin-left:.12em;background:#f4ffed;box-shadow:0 0 9px #edffe55c}
+.boot-prompt{position:absolute;inset:0;padding:7.6% 8%;color:#fbfcf9;letter-spacing:0;
+ font:500 3.42cqw/1.45 var(--mono);text-shadow:0 1px 5px #090f0e}
+.boot-host,.boot-command{display:flex;align-items:center}
+.boot-host i{width:.55em;height:.55em;background:#bdf6c8;border-radius:50%;box-shadow:0 0 9px #a0ffabb3;margin-right:.65em}
+.boot-host span{color:#c3d6c9;margin-left:.6em}
+.boot-host small{margin-left:auto;color:#b8d5c2;font:inherit;font-size:.88em}
+.boot-command{font-size:1.13em;margin-top:.85em}
+.boot-command span{margin-right:.5em;color:#cbf5c9}
+.boot-command b{font-weight:500;overflow:hidden;white-space:pre;width:29ch;animation:boot-type .74s steps(29,end) .09s backwards}
+.boot-command i{height:1.03em;width:.48em;margin-left:.12em;background:#f4ffed;box-shadow:0 0 9px #edffe55c;animation:boot-done .08s .94s forwards}
 @keyframes boot-type{from{width:0}}
-.boot-face{animation:boot-wake .31s cubic-bezier(.2,.8,.25,1) both}
-.no-gl .boot-face{display:grid;place-items:center;background:radial-gradient(#242527,#08151a);color:#fafaf5}
-.boot-face .lite-smile{transform:scale(2.31)}
-@keyframes boot-wake{
- 0%{clip-path:inset(49.8% 30%);filter:brightness(3)}
- 30%{clip-path:inset(48% 0);filter:brightness(1.7)}
- 100%{clip-path:inset(0);filter:none}
-}
+@keyframes boot-done{to{opacity:0}}
+.boot-log{margin-top:1.35em}
+.boot-log div{display:grid;grid-template-columns:6.5ch auto max-content;line-height:1.77;animation:boot-log .16s .94s backwards}
+.boot-log span{color:#aed4bb}
+.boot-log b,.boot-log strong{font:inherit;color:inherit}
+.boot-log div:nth-child(2){animation-delay:1.08s}
+.boot-log div:nth-child(3){animation-delay:1.22s}
+.boot-log div:last-child{animation-delay:1.36s;color:#cbf5c9}
+@keyframes boot-log{from{opacity:0;transform:translateY(.32em)}}
+.boot-flow{animation:dim-flow .67s .57s both}
+@keyframes dim-flow{from{filter:none}to{filter:brightness(.36)}}
+#boot.revealing~.page :is(header,.intro,.work,footer,.hint,.guides){animation:boot-page .46s .84s both}
+#boot.revealing~.page #fallback{overflow:visible}
+@keyframes boot-page{from{opacity:0}to{opacity:1}}
 #boot button{position:absolute;bottom:max(4.5svh,env(safe-area-inset-bottom));min-height:44px;gap:12px;
  color:var(--sub);font:500 13px Onest,Arial,sans-serif;letter-spacing:-.02em;transition:color .18s}
 #boot button:hover{color:var(--ink)}
@@ -117,7 +124,12 @@ h2{font-size:clamp(54px,6.04vw,130px);font-weight:550;line-height:.96;letter-spa
 .intro{container-type:inline-size;width:100%;max-width:620px}
 .byline{display:flex;align-items:center;width:max-content;gap:12px}
 #name{font-size:clamp(17px,3.8cqw,22px);font-weight:600;line-height:1.24;letter-spacing:-.043em}
-.byline span{display:block;color:var(--muted);font:500 clamp(11px,2.4cqw,14px)/1.45 var(--mono);letter-spacing:-.035em;margin-top:3px}
+.byline div>span{display:block;color:var(--muted);font:500 clamp(11px,2.4cqw,14px)/1.45 var(--mono);letter-spacing:-.035em;margin-top:3px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .rolling-name{width:max-content;white-space:pre;overflow:hidden}
+ .rolling-name>span{display:inline-block;text-shadow:0 1lh currentColor;transition:transform .55s cubic-bezier(.7,0,.2,1) var(--delay)}
+ #name:hover>span,.logo:is(:hover,:focus-visible) .rolling-name>span{transform:translateY(-1lh)}
+}
 .byline i{font-style:normal;color:var(--signal);padding:0 2px}
 #knot{margin-left:-3px;width:clamp(46px,10.6cqw,66px);height:auto;transition:transform .55s var(--out)}
 .byline:hover #knot{transform:rotate(-15deg) scale(1.09)}
@@ -140,7 +152,7 @@ strong{font-weight:625;color:var(--ink)}
 .stage{position:absolute;width:66%;height:93%;top:1%;right:-4.2%;cursor:grab}
 #model{display:block;width:100%;height:100%;touch-action:pan-y;outline-offset:-10px}
 #model:active{cursor:grabbing}
-.stage.active-target{cursor:url(cursor.svg?v=46cda9786ca3) 2 2,pointer}
+.stage.active-target{cursor:url(cursor.svg?v=a108fb4a36bc) 2 2,pointer}
 .hint{position:absolute;bottom:2.4%;left:71.2%;transform:translateX(-50%);white-space:nowrap;gap:9px;color:var(--muted);font-size:12px;letter-spacing:0}
 .hint svg{width:17px;height:17px}
 .hint button{width:38px;height:42px;transition:transform .55s var(--out)}
@@ -210,8 +222,9 @@ h3{margin:6px 0;font-weight:580;font-size:clamp(20px,1.66vw,28px);letter-spacing
 dl{display:grid;grid-template-columns:37% 1fr;margin-top:20px;line-height:1.35}
 dt,dd{padding-block:9px;border-top:1px solid var(--line)}
 dt{color:var(--muted)}
-.back{margin-top:15px}
-.back svg,.back:hover svg{transform:rotate(180deg)}
+.section-links{display:flex;align-items:center;justify-content:space-between;margin-top:15px}
+.section-links .back svg{rotate:180deg}
+.section-links a:hover svg{transform:translateX(4px)}
 .networks a{justify-content:space-between;min-height:66px}
 .networks a span{width:23%}
 .networks a svg{margin-left:auto}
@@ -325,7 +338,7 @@ dt{color:var(--muted)}
  .work{margin:19px 0 22px}
  #home-panel .intro p{margin-top:16px;font-size:clamp(16px,5.72cqw,24px)}
  .byline{gap:9px}
- .byline span{font-size:11px;margin-top:2px}
+ .byline div>span{font-size:11px;margin-top:2px}
  main:has(#home-panel:not([hidden])) .stage{height:min(58vw,33svh,365px);min-height:202px;margin-top:9px}
  .intro,.work{transition:opacity .32s,visibility 0s}
  .disk{gap:10px;min-height:44px}

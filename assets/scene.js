@@ -459,7 +459,28 @@ function rotate(value){
  hoverX=0;
  invalidate();
 }
+// The glass stays fixed until its image has dissolved into the real CRT.
+let intro=null;
+function pullBack(glass,done){
+ const shot={glass,done,start:null};
+ intro=shot;
+ invalidate();
+ return ()=>{
+  if(intro===shot){shot.cancelled=true;invalidate()}
+ };
+}
 function draw(t){
+ let endShot;
+ if(intro){
+  intro.start??=t;
+  intro.progress=easeBetween(t-intro.start,200,1320);
+  if(intro.cancelled||intro.progress===1){
+   if(!intro.cancelled)endShot=intro.done;
+   intro=null;
+   canvas.classList.remove('in-flight');
+   camera.clearViewOffset();
+  }else canvas.classList.add('in-flight');
+ }
  const offset=targetTurn+.399;
  const angle=Math.round(Math.atan2(Math.sin(offset),Math.cos(offset))*180/Math.PI);
  if(angle!==lastAngle){window.displayAngle(angle);lastAngle=angle}
@@ -483,7 +504,7 @@ function draw(t){
  const diff=targetTurn+hoverX*.055-turn,vertical=targetTilt+hoverY*.025-tilt;
  const moving=Math.abs(diff)+Math.abs(vertical)>.0005;
  if(moving){turn+=diff*(low?1:.155);tilt+=vertical*(low?1:.155)}
- const align=Math.min(1,zoom*1.35);
+ const align=intro?1-intro.progress:Math.min(1,zoom*1.35);
  pivot.rotation.y=turn-Math.atan2(Math.sin(turn),Math.cos(turn))*align;
  if(press>=0){
   const elapsed=t-pressTime;
@@ -502,17 +523,18 @@ function draw(t){
    (zoomed&&loading==='game');
  if(updateScreen){screenPaint(t);screenDirty=false;lastBlink=blink}
  // Extend the camera's viewport without changing the initial on-page framing.
+ const stage=intro||zoomed?canvas.parentElement.getBoundingClientRect():null;
  if(zoomed){
-  const r=canvas.parentElement.getBoundingClientRect();
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  camera.setViewOffset(r.width+(w-r.width)*zoom,r.height+(h-r.height)*zoom,
-    -r.left*(1-zoom),-r.top*(1-zoom),w,h);
+  camera.setViewOffset(stage.width+(w-stage.width)*zoom,stage.height+(h-stage.height)*zoom,
+    -stage.left*(1-zoom),-stage.top*(1-zoom),w,h);
  }
  const camAngle=.338+tilt;
  const side=Math.min(1,Math.abs(Math.sin(turn+.399))+.5*Math.abs(1-Math.cos(turn+.399)));
  const steep=Math.min(1,Math.max(0,tilt-.04)*2.1);
  const focus=1.575-.42*steep;
- const dist=Math.max(17.25+side*.87+steep*2.9,(21.75+side*2.9)/camera.aspect);
+ const aspect=intro?stage.width/stage.height:camera.aspect;
+ const dist=Math.max(17.25+side*.87+steep*2.9,(21.75+side*2.9)/aspect);
  camera.position.set(0,focus+Math.sin(camAngle)*dist,Math.cos(camAngle)*dist);
  const aim=vec(0,focus,0);
  // Extend the monitor vertically on narrow phones, keeping its centre in place.
@@ -520,7 +542,20 @@ function draw(t){
  const stretch=portrait?Math.min(1.74,1.08/camera.aspect):1;
  pc.scale.y=1+(stretch-1)*easeBetween(zoom,.4,1);
  world.position.y=-sy*(pc.scale.y-1);
- if(zoom>.001){
+ if(intro){
+  // Start face-on at the terminal's exact size. Orbit the whole workstation
+  // and shift the optical centre to its usual position on the page.
+  const {progress:p,glass:g}=intro;
+  const mix=T.MathUtils.lerp;
+  aim.lerp(monitor.getWorldPosition(vec(0,0,0)),1-p);
+  const d=dist*mix(.64,1,p);
+  camera.position.copy(aim).add(vec(0,Math.sin(camAngle*p)*d,Math.cos(camAngle*p)*d));
+  const frontHeight=g.height*2*dist*Math.tan(camera.fov*Math.PI/360)/2.272;
+  const height=mix(frontHeight,stage.height,p)*d/dist,width=height*aspect;
+  const cx=mix(g.left+g.width/2,stage.left+stage.width/2,p);
+  const cy=mix(g.top+g.height/2,stage.top+stage.height/2,p);
+  camera.setViewOffset(width,height,width/2-cx,height/2-cy,canvas.clientWidth,canvas.clientHeight);
+ }else if(zoom>.001){
   world.updateWorldMatrix(true,true);
   const screenPosition=monitor.getWorldPosition(vec(0,0,0));
   const approach=screenPosition.clone().add(vec(0,0,Math.max(5.96,7.70/camera.aspect)));
@@ -530,7 +565,7 @@ function draw(t){
   aim.lerp(screenPosition,zoom);
  }
  camera.lookAt(aim);
- if(moving||travel!==oldTravel||press>=0||switchMoving||zoomMoving)renderer.shadowMap.needsUpdate=true;
+ if(intro||endShot||moving||travel!==oldTravel||press>=0||switchMoving||zoomMoving)renderer.shadowMap.needsUpdate=true;
  if(dirty||moving||updateScreen||press>=0||zoomed)renderer.render(scene,camera);
  if(zoomed&&!zoomMoving){
   if(zoomTarget){
@@ -549,8 +584,9 @@ function draw(t){
   zoomFrom=zoom;
   const done=onSettle;onSettle=null;done?.();
  }
+ endShot?.();
  dirty=false;
- if(moving||diskMoving||press>=0||pushed||zoomMoving||switchMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
+ if(intro||moving||diskMoving||press>=0||pushed||zoomMoving||switchMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
  else if(!zoomed&&!low&&view==='home'&&mode===0)blinkTimer=setTimeout(invalidate,Math.max(25,(blink?153:4801)-t%4800));
 }
 function invalidate(){
@@ -697,24 +733,7 @@ new ResizeObserver(invalidate).observe(canvas);
 document.addEventListener('visibilitychange',invalidate);
 window.addEventListener('pageshow',invalidate);
 invalidate();
-// Map the intro's local CSS pixels onto the monitor plane. Keep perspective
-// (the fourth component) so the far edge follows the angled bezel too.
-function bootScreen(rect){
- if(!lastW||!lastH)return;
- const r=canvas.getBoundingClientRect();
- const matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(monitor.matrixWorld);
- const point=(x,y)=>{
-  const p=new T.Vector4(x,y,0,1).applyMatrix4(matrix);
-  return new T.Vector4((p.x+p.w)*r.width/2+(r.left-rect.left)*p.w,
-    (p.w-p.y)*r.height/2+(r.top-rect.top)*p.w,0,p.w);
- };
- const o=point(-1.51,1.135);
- const u=point(1.51,1.135).sub(o).divideScalar(rect.width*o.w);
- const v=point(-1.51,-1.135).sub(o).divideScalar(rect.height*o.w);
- o.divideScalar(o.w);
- return {face:screenTex.image,transform:'matrix3d('+[u.x,u.y,0,u.w,v.x,v.y,0,v.w,0,0,1,0,o.x,o.y,0,1].join(',')+')'};
-}
-return {change,reset,rotate,light,preview,bootScreen,zoom(on,mode,done){
+return {change,reset,rotate,light,preview,pullBack,zoom(on,mode,done){
  zoomFrom=zoom;
  zoomStarted=performance.now();
  zoomTarget=on?1:0;
