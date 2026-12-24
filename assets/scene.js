@@ -697,7 +697,24 @@ new ResizeObserver(invalidate).observe(canvas);
 document.addEventListener('visibilitychange',invalidate);
 window.addEventListener('pageshow',invalidate);
 invalidate();
-return {change,reset,rotate,light,preview,zoom(on,mode,done){
+// Map the intro's local CSS pixels onto the monitor plane. Keep perspective
+// (the fourth component) so the far edge follows the angled bezel too.
+function bootScreen(rect){
+ if(!lastW||!lastH)return;
+ const r=canvas.getBoundingClientRect();
+ const matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(monitor.matrixWorld);
+ const point=(x,y)=>{
+  const p=new T.Vector4(x,y,0,1).applyMatrix4(matrix);
+  return new T.Vector4((p.x+p.w)*r.width/2+(r.left-rect.left)*p.w,
+    (p.w-p.y)*r.height/2+(r.top-rect.top)*p.w,0,p.w);
+ };
+ const o=point(-1.51,1.135);
+ const u=point(1.51,1.135).sub(o).divideScalar(rect.width*o.w);
+ const v=point(-1.51,-1.135).sub(o).divideScalar(rect.height*o.w);
+ o.divideScalar(o.w);
+ return {face:screenTex.image,transform:'matrix3d('+[u.x,u.y,0,u.w,v.x,v.y,0,v.w,0,0,1,0,o.x,o.y,0,1].join(',')+')'};
+}
+return {change,reset,rotate,light,preview,bootScreen,zoom(on,mode,done){
  zoomFrom=zoom;
  zoomStarted=performance.now();
  zoomTarget=on?1:0;

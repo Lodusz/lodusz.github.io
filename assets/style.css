@@ -1,5 +1,5 @@
-@font-face{font-family:Onest;src:url(onest.ttf?v=2032ee3cf83c);font-weight:100 900;font-display:swap}
-@font-face{font-family:Jersey;src:url(jersey10.ttf?v=2032ee3cf83c);font-display:swap}
+@font-face{font-family:Onest;src:url(onest.ttf?v=46cda9786ca3);font-weight:100 900;font-display:swap}
+@font-face{font-family:Jersey;src:url(jersey10.ttf?v=46cda9786ca3);font-display:swap}
 *{box-sizing:border-box}
 :root{
  --paper:#f4f4f2;--ink:#141415;--sub:#505052;--muted:#646466;
@@ -26,6 +26,48 @@ h1,h2,h3,p,dl,dd{margin:0}
 .guides i{width:1px;background:var(--hair);position:relative}
 .guides i:before,.guides i:after{content:'';position:absolute;top:var(--edge);width:9px;height:9px;transform:translate(-4px,-4px);background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
 .guides i:after{top:calc(100% - var(--edge))}
+/* The boot glass occupies the same 4:3 surface as the workstation CRT. */
+html:has(#boot[open]){overflow:hidden}
+#boot{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;
+ overflow:hidden;background:none;color:var(--ink);touch-action:none;user-select:none;cursor:pointer}
+#boot[open]{display:grid;place-items:center;outline:none}
+#boot::backdrop{background:transparent}
+.boot-paper{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,var(--contrast),transparent 65%),var(--paper)}
+.boot-screen{
+ position:relative;width:min(410px,81vw,74svh);aspect-ratio:4/3;container-type:inline-size;
+ border-radius:8% / 10.6%;transform-origin:0 0;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 70% 120%,#a7c7b5,#26352f 40%,#101817 70%);
+ box-shadow:inset 0 0 0 1px #171e1c,0 1px 3px #090f0c44,0 18px 35px -18px #131a1547}
+.boot-screen:after,.boot-flow,.boot-face{position:absolute;inset:0;width:100%;height:100%}
+.boot-screen:after{content:'';border-radius:inherit;pointer-events:none;
+ background:repeating-linear-gradient(#04161314 0 1px,transparent 1px 3px),linear-gradient(156deg,#ffffff33,transparent 22%);
+ box-shadow:inset 0 1px 2px 1px #fff9,inset 0 -2px 5px #000b,inset 0 0 14px #0009,inset 0 0 0 1px #19201e}
+.boot-prompt{position:absolute;left:8.5%;top:11.5%;color:#fbfcf9;letter-spacing:-.03em;
+ font:500 clamp(12px,3.55cqw,16px)/1.4 var(--mono);text-shadow:0 1px 6px #000a}
+.boot-prompt>div{display:flex;align-items:center}
+.boot-prompt i{width:.55em;height:.55em;background:#bdf6c8;border-radius:50%;box-shadow:0 0 9px #a0ffabb3;margin-right:.65em}
+.boot-prompt span{color:#c3d6c9;margin-left:.6em}
+.boot-command{font-size:1.32em;margin-top:.5em;letter-spacing:0}
+.boot-command span{margin:0 .55em 0 0;color:#cbf5c9}
+.boot-command b{font-weight:500;overflow:hidden;white-space:pre;width:8ch;animation:boot-type .48s steps(8,end) .1s backwards}
+.boot-command i{height:1.03em;border-radius:0;margin-left:.12em;background:#f4ffed;box-shadow:0 0 9px #edffe55c}
+@keyframes boot-type{from{width:0}}
+.boot-face{animation:boot-wake .31s cubic-bezier(.2,.8,.25,1) both}
+.no-gl .boot-face{display:grid;place-items:center;background:radial-gradient(#242527,#08151a);color:#fafaf5}
+.boot-face .lite-smile{transform:scale(2.31)}
+@keyframes boot-wake{
+ 0%{clip-path:inset(49.8% 30%);filter:brightness(3)}
+ 30%{clip-path:inset(48% 0);filter:brightness(1.7)}
+ 100%{clip-path:inset(0);filter:none}
+}
+#boot button{position:absolute;bottom:max(4.5svh,env(safe-area-inset-bottom));min-height:44px;gap:12px;
+ color:var(--sub);font:500 13px Onest,Arial,sans-serif;letter-spacing:-.02em;transition:color .18s}
+#boot button:hover{color:var(--ink)}
+#boot:not(.tabbing) button:focus-visible{outline:none}
+#boot kbd{font:18px/23px var(--mono);width:35px;height:24px;border-radius:5px;border:1px solid var(--line);background:var(--paper);
+ box-shadow:0 2px var(--line),inset 0 1px 0 var(--contrast);transition:transform .2s,box-shadow .2s}
+#boot button:hover kbd,#boot button:active kbd{transform:translateY(2px);box-shadow:none}
+@media(pointer:coarse){#boot kbd{display:none}}
 header,footer,.toggles,nav,.tabs,.over,.actions,.hint,.localtime,.social{display:flex;align-items:center}
 header,footer{position:relative;z-index:4;justify-content:space-between}
 .logo{margin-left:-3px;font-size:23px;font-weight:780;letter-spacing:-.065em;gap:8px;min-height:44px}
@@ -98,7 +140,7 @@ strong{font-weight:625;color:var(--ink)}
 .stage{position:absolute;width:66%;height:93%;top:1%;right:-4.2%;cursor:grab}
 #model{display:block;width:100%;height:100%;touch-action:pan-y;outline-offset:-10px}
 #model:active{cursor:grabbing}
-.stage.active-target{cursor:url(cursor.svg?v=2032ee3cf83c) 2 2,pointer}
+.stage.active-target{cursor:url(cursor.svg?v=46cda9786ca3) 2 2,pointer}
 .hint{position:absolute;bottom:2.4%;left:71.2%;transform:translateX(-50%);white-space:nowrap;gap:9px;color:var(--muted);font-size:12px;letter-spacing:0}
 .hint svg{width:17px;height:17px}
 .hint button{width:38px;height:42px;transition:transform .55s var(--out)}
