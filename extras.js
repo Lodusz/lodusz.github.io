@@ -1,42 +1,92 @@
 const monitorDialog = document.getElementById('console');
 const motionReduced = matchMedia('(prefers-reduced-motion: reduce)');
 let openTimer = 0;
+let bootTimer;
 let returnFocus;
 let modeInside;
+const promos = [
+ {caption:'Запусти фокус-сессию. Когда время выйдет, «Такт» подаст сигнал и предложит сделать перерыв.',
+  html:'<div class="takt-demo"><small>● ФОКУС</small><b class="takt-clock">25:00</b><div class="takt-bar"></div><span class="takt-start">▶ Старт</span></div>'},
+ {caption:'Сообщение появляется у собеседника без перезагрузки. Визуализация показывает, где в этой цепочке WebSocket и Kafka.',
+  html:'<div class="chat-demo"><span>Привет! Сервис поднялся?</span><span>Да, сообщение дошло.</span><small>ДОСТАВЛЕНО ✓</small></div>'},
+ {caption:'Mini Cloud принимает файл частями, считает контрольную сумму на лету и сохраняет объект.',
+  html:'<div class="cloud-demo"><small>PUT /storage/demo.zip</small><strong>Запись объекта</strong><div><i></i></div><code>CHECKSUM OK · OBJECT SAVED</code></div>'},
+ {caption:'Задачу можно добавить, посмотреть в списке и удалить прямо из чата Telegram.',
+  html:'<div class="chat-demo bot-demo"><span>Введите название задачи</span><span>Обновить портфолио</span><small>✓ ЗАДАЧА ДОБАВЛЕНА</small></div>'}
+];
+
+function playPromo() {
+ const item = promos[current];
+ $('#promo-display').innerHTML = item.html;
+ const clock = $('.takt-clock');
+ if (clock && !motionReduced.matches) {
+  setTimeout(() => { clock.textContent = '24:59'; }, 1250);
+  setTimeout(() => { clock.textContent = '24:58'; }, 2250);
+ }
+}
 
 window.openMonitor = function openMonitor(mode) {
  if (monitorDialog.open || openTimer) return;
  modeInside = mode;
  returnFocus = document.activeElement;
- document.getElementById('console-title').textContent =
-  mode === 'game' ? 'Тритон и маяк' : 'Маршрут сообщения';
- $('#runner').hidden = mode !== 'game';
+ $('#console-title').textContent = {game:'Тритон и маяк',flow:'Маршрут сообщения',promo:projects[current][0]}[mode];
+ $('#runner').hidden = true;
  $('#flow').hidden = mode !== 'flow';
+ $('#promo').hidden = mode !== 'promo';
+ $('#boot').hidden = mode !== 'game';
  if (mode === 'game') prepareRun();
- else resetFlow();
+ if (mode === 'flow') resetFlow();
+ if (mode === 'promo') {
+  $('#promo-caption').textContent = promos[current].caption;
+  $('#promo-repo').href = $('#repo').href;
+ }
  pc?.zoom(true);
  document.body.classList.add('entering');
  openTimer = setTimeout(() => {
   openTimer = 0;
   document.body.classList.remove('entering');
   monitorDialog.showModal();
-  (mode === 'game' ? $('#jump') : $('#send-packet')).focus();
- }, pc && !motionReduced.matches ? 500 : 0);
+  if (mode === 'game') {
+   bootTimer = setTimeout(() => {
+    $('#boot').hidden = true;
+    $('#runner').hidden = false;
+    $('#jump').focus();
+   }, motionReduced.matches ? 0 : 460);
+  } else if (mode === 'promo') {
+   playPromo();
+   $('#promo-replay').focus();
+  } else $('#send-packet').focus();
+ }, pc && !motionReduced.matches ? 940 : 0);
 };
 
 $('.console-close').onclick = () => monitorDialog.close();
 $('#architecture').onclick = () => window.openMonitor('flow');
-$('#arcade').onclick = () => window.openMonitor('game');
+$('#promo-key').onclick = () => window.openMonitor('promo');
+$('#promo-replay').onclick = playPromo;
 monitorDialog.addEventListener('close', () => {
  cancelAnimationFrame(runFrame);
  clearTimeout(packetTimer);
+ clearTimeout(bootTimer);
  pc?.zoom(false);
  returnFocus?.focus({preventScroll:true});
 });
-document.addEventListener('keydown', event => {
- if (event.key === 'F2' && !monitorDialog.open && !event.repeat) {
-  event.preventDefault();
+let typed = '', lastKey = 0;
+window.monitorKey = key => {
+ if (monitorDialog.open || openTimer) return;
+ const time = performance.now();
+ if (!key || time - lastKey > 5000) typed = '';
+ lastKey = time;
+ if (!key) return;
+ typed = (typed + key.toLowerCase()).slice(-4);
+ if (['дота','dota','ljnf'].includes(typed)) {
+  typed = '';
   window.openMonitor('game');
+ }
+};
+document.addEventListener('keydown', event => {
+ if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
+    !event.target.matches('input,textarea,[contenteditable]') && /^[а-яёa-z]$/i.test(event.key)) {
+  window.monitorKey(event.key);
  }
  if (event.key === 'Escape' && openTimer) {
   clearTimeout(openTimer);
@@ -97,23 +147,40 @@ const finish = 2100;
 const rocks = [440, 695, 900, 1180, 1305, 1510, 1770, 1920];
 const sprite = [
  '........333.........',
- '.......3333..333....',
- '......3333333333....',
- '....22..222222..22..',
- '...211221122112211..',
- '...211221122112211..',
- '..22222222222222222.',
- '...222222222222222..',
- '.4.222211111111222..',
- '44..2221111111122...',
- '444..22222222222....',
- '..4422222222222.....',
- '....2222222222......',
- '.....22222222.......',
- '....222..222........',
- '...2222..2222.......'
+ '.......33333..3.....',
+ '....44433333333.....',
+ '...4222222222224....',
+ '..42222111221124....',
+ '..42222151221524....',
+ '...42222222222224...',
+ '....4222111112224...',
+ '.44..42211111124....',
+ '4424..422222224.....',
+ '.44244452222245.....',
+ '..4455522252455..1..',
+ '....42222245544411..',
+ '.....4422444........',
+ '....4424.424........',
+ '...4444..4444.......'
 ];
-const colors = {1:'#8cf2c4', 2:'#46c99e', 3:'#e88a6d', 4:'#529fbd'};
+const guard = [
+ '...4....4....',
+ '...44..44....',
+ '..43333334...',
+ '..43133134...',
+ '..43333334...',
+ '...443344....',
+ '...422224....',
+ '..42222224...',
+ '.4422542244..',
+ '444225422444.',
+ '..42222224...',
+ '...422224....',
+ '...444444....',
+ '..444..444...'
+];
+const colors = {1:'#a2f6cc',2:'#47c0a3',3:'#ed8e75',4:'#1b5870',5:'#37567c'};
+const guardColors = {1:'#ffe19b',2:'#776083',3:'#b96e88',4:'#382d4d',5:'#d09263'};
 let runFrame = 0, lastFrame, distance, height, velocity, state;
 
 function prepareRun() {
@@ -127,12 +194,12 @@ function prepareRun() {
 }
 
 function jumpOrStart() {
- if (!monitorDialog.open || modeInside !== 'game') return;
+ if (!monitorDialog.open || modeInside !== 'game' || $('#runner').hidden) return;
  if (state !== 'running') {
   prepareRun();
   state = 'running';
   jump.textContent = 'Прыгнуть';
-  runStatus.textContent = 'Впереди 8 преград. Добеги до маяка.';
+  runStatus.textContent = 'Перепрыгни восемь теневых стражей и добеги до маяка.';
   runFrame = requestAnimationFrame(tickRun);
   return;
  }
@@ -155,7 +222,7 @@ function tickRun(time) {
  });
  if (hit || distance >= finish) {
   state = hit ? 'lost' : 'won';
-  runStatus.textContent = hit ? 'Споткнулся. Попробуешь ещё?' : 'Маяк зажёгся. Маршрут пройден!';
+  runStatus.textContent = hit ? 'Страж преградил путь. Попробуешь ещё?' : 'Маяк зажёгся. Маршрут пройден!';
   jump.textContent = 'Ещё раз';
  }
  paintGame();
@@ -189,14 +256,12 @@ function paintGame() {
  for (const obstacle of rocks) {
   const x = Math.floor(obstacle - distance);
   if (x < -32 || x > 480) continue;
-  screen.fillStyle = '#14292d';
-  screen.fillRect(x, floor - 18, 27, 18);
-  screen.fillStyle = '#bd8567';
-  screen.fillRect(x + 3, floor - 26, 19, 26);
-  screen.fillStyle = '#e2a982';
-  screen.fillRect(x + 6, floor - 29, 13, 5);
-  screen.fillStyle = '#654c53';
-  screen.fillRect(x + 8, floor - 15, 13, 4);
+  const step = state === 'running' && Math.floor(distance / 13) % 2;
+  guard.forEach((row, y) => [...row].forEach((pixel, part) => {
+   if (pixel === '.') return;
+   screen.fillStyle = guardColors[pixel];
+   screen.fillRect(x + part * 2, floor - 28 + y * 2 - (step && y > 11 && part > 7 ? 2 : 0), 2, 2);
+  }));
  }
  const lighthouse = Math.floor(finish - distance + 112);
  if (lighthouse < 490) {

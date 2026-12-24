@@ -39,7 +39,7 @@
 <div class="over"><span class="prompt">&gt;_</span> Проекты</div>
 <div class="disks" aria-label="Выбор проекта"></div>
 <div id="project" aria-live="polite"></div>
-<div class="actions"><a class="key orange" id="repo" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>Код на GitHub</a><button class="key" id="next">Следующий</button><button class="key" id="architecture" hidden>Как устроен</button></div>
+<div class="actions"><a class="key orange" id="repo" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>Код на GitHub</a><button class="key" id="promo-key">На мониторе</button><button class="key" id="next">Следующий</button><button class="key" id="architecture" hidden>Как устроен</button></div>
 </section>
 <section hidden id="skills">
 <div class="over"><span class="prompt">&gt;_</span> Обо мне</div>
@@ -55,13 +55,18 @@
 <p>В Telegram я <strong>@continuzzz</strong>, на GitHub — <strong>Lodusz</strong>.</p>
 <div class="actions"><a class="key orange" href="https://t.me/continuzzz" target="_blank" rel="noopener"><svg><use href="#tg"/></svg>Написать</a><button id="copy" class="key">Скопировать ник</button></div></section>
 </div>
-<div class="stage" id="stage"><div id="fallback" hidden><img alt="Ретрокомпьютер"></div><canvas id="model" tabindex="0" aria-label="3D-компьютер. Перетащи мышью или поверни стрелками. Нажми Enter для смены изображения на экране."></canvas><button id="arcade" class="arcade-key" title="Открыть мини-игру"><kbd>F2</kbd><span>Играть</span></button></div>
+<div class="stage" id="stage"><div id="fallback" hidden><img alt="Ретрокомпьютер"></div><canvas id="model" tabindex="0" aria-label="3D-компьютер. Перетащи мышью или поверни стрелками. Нажми Enter, чтобы открыть промо проекта или сменить изображение на главной."></canvas></div>
 </main>
 <footer><div><a href="https://github.com/Lodusz" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>GitHub</a><a href="https://t.me/continuzzz" target="_blank" rel="noopener"><svg><use href="#tg"/></svg>Telegram</a></div>
 <div class="hint"><svg><use href="#turn"/></svg><span>Потяни, чтобы повернуть</span><button id="reset" title="Вернуть ракурс" aria-label="Вернуть ракурс">Сбросить</button></div>
 </footer></div>
 <dialog id="console" aria-labelledby="console-title"><div class="console-body">
 <header class="console-head"><h2 id="console-title"></h2><button class="console-close" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button></header>
+<div id="boot" hidden><div class="boot-emblem" aria-hidden="true">≋</div><div>Загрузка</div><div class="boot-progress" aria-hidden="true"><i></i></div></div>
+<div id="promo" hidden>
+<div id="promo-display" aria-hidden="true"></div>
+<div class="promo-copy"><p id="promo-caption"></p><div class="promo-actions"><button id="promo-replay" class="console-button">Повторить</button><a id="promo-repo" class="console-button" target="_blank" rel="noopener">На GitHub</a></div></div>
+</div>
 <div id="runner">
 <canvas id="run-screen" width="480" height="240" aria-label="Тритон перепрыгивает преграды по дороге к маяку"></canvas>
 <div class="console-controls"><span id="run-status" role="status">Перепрыгни преграды и добеги до маяка.</span><button id="jump" class="console-button">Начать</button></div>

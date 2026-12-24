@@ -113,12 +113,9 @@ footer{height:62px}footer a{gap:6px}footer a svg{width:18px}
 @media(max-width:365px){.key{padding-inline:8px;font-size:13px}.actions{gap:9px}#reset{padding:0;font-size:12px}.stage{width:106%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-.arcade-key{position:absolute;right:11%;bottom:1%;font-size:13px;gap:7px;z-index:3;padding:6px;color:var(--sub)}
-.arcade-key:hover{color:var(--accent)}
-.arcade-key kbd{border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:var(--lite);box-shadow:0 2px var(--dark)}
 .entering .stage{z-index:6;pointer-events:none}
-.entering :is(.text,nav,footer,.arcade-key){opacity:0}
-.text,nav,footer,.arcade-key{transition:opacity .42s ease}
+.entering :is(.text,nav,footer){opacity:0}
+.text,nav,footer{transition:opacity .58s ease}
 #console{width:min(710px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:8px;color:#c1ead6;
  background:#171d21;border:1px solid #495658;border-radius:20px;box-shadow:0 28px 100px #040e15a0, inset 0 1px #ffffff38}
 #console[open]{animation:crt-open .32s ease-out}
@@ -149,10 +146,39 @@ body:has(#console[open]){overflow:hidden}
 .node[aria-pressed=true] small{color:#264c43}
 #flow-status{max-width:none;min-height:48px;margin:15px 0;color:#c1ead6;font-size:15px}
 @media(max-width:610px){
- .arcade-key{right:4%;bottom:0}
  #flow{padding:12px}
  .network{column-gap:11px;row-gap:8px}
  .node:is([data-node=client],[data-node=chat]):after{width:11px}
  .node{font-size:13px}
  .console-controls{font-size:12px}
 }
+
+#boot{min-height:260px;display:grid;align-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse,#24413f,#102527 70%);font:15px Consolas,monospace}
+.boot-emblem{display:grid;place-items:center;width:61px;height:53px;color:#0e3430;background:#a2e8c3;font:bold 43px/1 monospace;clip-path:polygon(25% 0,75% 0,100% 30%,100% 70%,75% 100%,25% 100%,0 70%,0 30%)}
+.boot-progress{width:128px;height:5px;background:#325950;overflow:hidden}
+.boot-progress i{display:block;height:100%;background:#a2e8c3;transform-origin:left;animation:boot-load .43s linear both}
+@keyframes boot-load{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
+#promo-display{min-height:283px;display:grid;align-items:center;justify-items:center;padding:24px;
+ background:repeating-linear-gradient(0deg,#081e2424 0 1px,transparent 1px 5px),radial-gradient(ellipse,#214f4b,#0d2529 78%)}
+.promo-copy{display:grid;gap:13px;padding:17px 19px;border-top:1px solid #43645d}
+.promo-copy p{color:#c1ead6;font:15px/1.5 Onest,Arial,sans-serif;max-width:none}
+.promo-actions{display:flex;flex-wrap:wrap;gap:10px}
+.promo-actions a{background:#153432;color:#b1e6d3}
+.promo-actions a:hover{background:#234d43}
+.takt-demo{display:grid;gap:8px;width:min(100%,290px);background:#292c20;border:2px solid #e8dfc7;border-radius:13px;color:#ffdd98;padding:14px 20px;box-shadow:0 12px 30px #040e15a0,inset 0 0 17px #09110b;font-family:Consolas,monospace}
+.takt-demo small{color:#ffa455}
+.takt-clock{font:700 clamp(46px,10vw,76px)/1 Consolas,monospace;letter-spacing:-.08em}
+.takt-bar{height:9px;background:repeating-linear-gradient(90deg,#ff9a57 0 2px,transparent 2px 7px);transform-origin:left;animation:takt-drain 3s ease both}
+.takt-start{background:#bd4d2c;color:#fff4d8;border-radius:5px;padding:6px 11px;justify-self:start;margin-top:3px}
+@keyframes takt-drain{to{transform:scaleX(.93)}}
+.chat-demo,.cloud-demo{width:min(100%,385px);display:grid;gap:14px;font:15px/1.4 Consolas,monospace}
+.chat-demo span{justify-self:start;padding:12px 15px;border:1px solid #599787;background:#153735;border-radius:10px 10px 10px 2px;animation:promo-pop .35s ease both}
+.chat-demo span+span{justify-self:end;border:0;background:#a5e8ce;color:#163936;border-radius:10px 10px 2px 10px;animation-delay:.75s}
+.chat-demo small{justify-self:end;animation:promo-pop .4s 1.15s ease both;color:#b0d8c6}
+.bot-demo span+span{background:#c8e4ed;color:#173345}
+.cloud-demo strong{font:700 clamp(22px,6vw,36px)/1.1 Consolas,monospace;color:#d4ffeb}
+.cloud-demo div{height:13px;background:#305753;border-radius:2px;overflow:hidden}
+.cloud-demo i{display:block;height:100%;background:repeating-linear-gradient(90deg,#90e4b7 0 8px,#65c3a0 8px 10px);transform-origin:left;animation:boot-load 1.55s cubic-bezier(.36,.1,.25,.96) both}
+.cloud-demo code{animation:promo-pop .3s 1.5s ease both}
+@keyframes promo-pop{from{opacity:0;transform:translateY(7px)}}
+@media(max-width:610px){#promo-display{min-height:221px;padding:17px}.promo-copy{padding:13px}}

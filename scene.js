@@ -174,6 +174,8 @@ box(topKeys,4.08,.245,1.511,.082,'#d1c5ae',0,0,0,4);
 box(topKeys,4,.171,1.456,.056,cream,0,.092,0);
 box(topKeys,3.829,.093,1.264,.038,'#746857',0,.159,0);
 const keycaps=[];
+const keyLetters=new Map();
+const keyboardRows=['','QWERTYUIOP[]','ASDFGHJKL;', 'ZXCVBNM,./'];
 const rows=[[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1.6],[1.5,1,1,1,1,1,1,1,1,1,1,1,1,2.1],[1.8,1,1,1,1,1,1,1,1,1,1,1,2.8],[2.3,1,1,1,1,1,1,1,1,1,1,3.3],[1.5,1.3,1.25,7.5,1.25,1.4,1.4]];
 rows.forEach((row,j)=>{
  const unit=3.765/row.reduce((a,b)=>a+b),z=(j-2)*.239;
@@ -182,7 +184,9 @@ rows.forEach((row,j)=>{
   const w=v*unit-.022;
   const color=j===0&&i===0||j===2&&i===row.length-1?orange:v>1&&v<6?'#ada593':ivory;
   const key=box(topKeys,w,.15,.214,.031,color,x+w/2+.011,.258,z,2);
-  keycaps.push(key);x+=v*unit;
+  keycaps.push(key);
+  if(j>0&&j<4&&v===1&&keyboardRows[j][i-1])keyLetters.set(key,keyboardRows[j][i-1]);
+  x+=v*unit;
  });
 });
 const legends=decal(topKeys,0,.334,0,3.765,1.195,(ctx,w,h)=>{
@@ -220,7 +224,13 @@ cylinder(head,.623,.625,.065,'#aa4425',0,-.501,0,56);
 const lampLens=new T.MeshStandardMaterial({color:'#fff1d2',emissive:'#ffb76d',emissiveIntensity:0,roughness:.65});
 cylinder(head,.564,.57,.036,lampLens,0,-.543,0,56);
 cylinder(head,.117,.154,.14,'#923c20',0,.12,0,32);
-box(lamp,.16,.073,.19,.022,'#f8ddba',0,.26,.38);
+box(lamp,.39,.066,.31,.042,'#3a3028',0,.264,.363);
+const switchPivot=group(lamp,0,.323,.363);
+switchPivot.name='lamp-switch';
+box(switchPivot,.328,.085,.244,.029,'#ede1cc');
+box(switchPivot,.139,.007,.035,.003,'#51453a',0,.044,-.068);
+const switchLamp=new T.MeshStandardMaterial({color:'#62351f',emissive:'#ff9a49',emissiveIntensity:0});
+box(switchPivot,.137,.007,.042,.003,switchLamp,0,.044,.063);
 const lampLight=place(world,new T.PointLight('#ffc080',0,8,2),2.71,3.07,-.32);
 tube(world,[[2.9,.11,-1.34],[3.32,.042,-1.94],[2.65,.042,-2.61],[1.84,.041,-2.4]],.027,cable);
 // Project cartridges: labelled on both the loose stack and the inserted disk.
@@ -250,7 +260,9 @@ disks.forEach(g=>g.visible=false);
 let view='home',current=0,mode=0,night=false,animStart=-10000,press=-1,pressTime=0;
 let tilt=.015,turn=-.399,targetTurn=turn,targetTilt=tilt,hoverX=0,hoverY=0,drag=null;
 let activeDisk=-1;
-let zoom=0, zoomTarget=0;
+let zoom=0, zoomTarget=0, zoomFrom=0, zoomStarted=0;
+let switchAngle=-.32, switchTarget=-.32;
+switchPivot.rotation.x=switchAngle;
 const low=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const c=display;
 function crtText(text,y,size,color){
@@ -333,8 +345,13 @@ function screenPaint(t){
 let dirty=true,screenDirty=true,lastBlink=false,scheduled=0,blinkTimer;
 function draw(t){
  scheduled=0;
- const zoomMoving=Math.abs(zoomTarget-zoom)>.002;
- zoom=low?zoomTarget:zoom+(zoomTarget-zoom)*.12;
+ const zoomTime=low?1:Math.min(1,Math.max(0,(t-zoomStarted)/890));
+ const zoomMoving=zoomFrom!==zoomTarget&&zoomTime<1;
+ const smooth=zoomTime*zoomTime*(3-2*zoomTime);
+ zoom=zoomFrom+(zoomTarget-zoomFrom)*smooth;
+ const switchMoving=Math.abs(switchTarget-switchAngle)>.002;
+ switchAngle=switchMoving&&!low?switchAngle+(switchTarget-switchAngle)*.24:switchTarget;
+ switchPivot.rotation.x=switchAngle;
  const diff=targetTurn+hoverX*.055-turn,vertical=targetTilt+hoverY*.025-tilt;
  const moving=Math.abs(diff)+Math.abs(vertical)>.0005;
  const delta=t-animStart;
@@ -379,10 +396,10 @@ function draw(t){
   aim.lerp(screenPosition,zoom);
  }
  camera.lookAt(aim);
- if(moving||diskMoving||press>=0)renderer.shadowMap.needsUpdate=true;
+ if(moving||diskMoving||press>=0||switchMoving)renderer.shadowMap.needsUpdate=true;
  if(dirty||moving||updateScreen||press>=0)renderer.render(scene,camera);
  dirty=false;
- if(moving||diskMoving||press>=0||zoomMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
+ if(moving||diskMoving||press>=0||zoomMoving||switchMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
  else if(!low&&view==='home'&&mode===0)blinkTimer=setTimeout(invalidate,Math.max(25,(blink?153:4801)-t%4800));
 }
 function invalidate(){
@@ -411,6 +428,9 @@ function light(on){
  glow.intensity=on?3.1:0;
  lampLight.intensity=on?13:0;
  lampLens.emissiveIntensity=on?1.1:0;
+ switchTarget=on?.32:-.32;
+ switchLamp.color.set(on?'#f7b172':'#62351f');
+ switchLamp.emissiveIntensity=on?.8:0;
  screenDirty=true;invalidate()
 }
 const ray=new T.Raycaster();
@@ -429,24 +449,25 @@ function pick(e){
 }
 function click(e){
  const [name,obj]=pick(e);
- if(name==='lamp'){document.getElementById('lightKey').click();return}
+ if(name==='lamp'||name==='lamp-switch'){document.getElementById('lightKey').click();return}
  if(name==='keys'){
   if(press>=0)keycaps[press].position.y=.258;
   press=keycaps.indexOf(obj);pressTime=performance.now();
-  window.openMonitor?.('game');
+  window.monitorKey?.(keyLetters.get(obj));
+  window.tickSound();
+  invalidate();
   return;
  }
  if(name==='screen'){
   if(view==='home'){mode=(mode+1)%3;screenDirty=true;invalidate()}
-  else if(view==='projects'&&current===1)window.openMonitor?.('flow');
-  else if(view==='projects')window.projectNext();
+  else if(view==='projects')window.openMonitor?.('promo');
   else window.pageTo('home')
  }else if(name==='eject'||name==='mouse'||name?.startsWith('disk')){
   if(view==='projects')window.projectNext();else window.pageTo('projects');
  }
  if(name)window.tickSound()
 }
-const titles={screen:'Нажми на экран',keys:'Открыть мини-игру',lamp:'Сменить освещение',mouse:'Открыть проекты',eject:'Сменить дискету'};
+const titles={screen:'Нажми на экран',keys:'Клавиатура',lamp:'Сменить освещение','lamp-switch':'Переключить лампу',mouse:'Открыть проекты',eject:'Сменить дискету'};
 let hoverFrame;
 function targetHint(e){
  if(hoverFrame)return;
@@ -492,12 +513,14 @@ canvas.onkeydown=e=>{
  if(e.key==='ArrowRight')targetTurn+=.32;
  if(e.key==='ArrowLeft')targetTurn-=.32;
  if(e.key==='Home')reset();
- if(e.key==='Enter'){if(view==='projects')window.projectNext();else{mode=(mode+1)%3;screenDirty=true}}
+ if(e.key==='Enter'){if(view==='projects')window.openMonitor?.('promo');else{mode=(mode+1)%3;screenDirty=true}}
  invalidate();
 };
 new ResizeObserver(resize).observe(canvas);
 document.addEventListener('visibilitychange',invalidate);resize();
 return {change,reset,light,zoom(on){
+ zoomFrom=zoom;
+ zoomStarted=performance.now();
  zoomTarget=on?1:0;
  if(on){targetTurn=0;targetTilt=-.19;hoverX=hoverY=0}
  else reset();
