@@ -435,13 +435,8 @@ function screenPaint(t){
  }else if(view==='skills'){
   crtText('> WHOAMI',135,49,cyan);crtText('GO + JAVA',305,104,mint);crtText('BACKEND @ 2GIS',431,49,cyan)
  }else{
-  c.shadowColor='#dcead448';c.shadowBlur=15;
-  c.fillStyle=night?'#c3d6c1':'#e5e9e2';
-  c.beginPath();c.arc(384,229,160,0,TAU);c.fill();
-  c.save();c.shadowBlur=0;c.fillStyle='#202824';
-  c.translate(384,229);c.scale(13.33,13.33);c.translate(-12,-12);
-  c.fill(new Path2D('M5.2 11.6Q10 9.5 18.4 6.3C19.2 6 19.6 6.3 19.5 7.3L17.6 17.4Q17.3 19.5 15.8 18.5L11.3 15.4Q10.6 14.9 11.4 14.1L16.2 9.4Q16.6 8.9 16 9.2L9.3 13.6Q8.7 14 7.7 13.7L5 12.8Q3.4 12.3 5.2 11.6Z'));c.restore();
-  crtText('@continuzzz',485,70,'#e2e8de')
+  c.shadowBlur=0;
+  c.drawImage(contactDisplay.canvas,0,0)
  }
  c.restore();
  const dark=c.createRadialGradient(384,297,153,384,294,467);dark.addColorStop(0,'#00000000');dark.addColorStop(.85,'#00040b33');dark.addColorStop(1,'#00040bbb');c.fillStyle=dark;c.fillRect(0,0,768,576);
@@ -593,7 +588,9 @@ function invalidate(){
  clearTimeout(blinkTimer);dirty=true;
  if(!scheduled&&!document.hidden)scheduled=requestAnimationFrame(draw);
 }
+const modelLabel=canvas.getAttribute('aria-label');
 function change(page,index){
+ canvas.setAttribute('aria-label',page==='contact'?'3D-компьютер с портретом Максима. Нажми Enter, чтобы открыть Telegram.':modelLabel);
  previewIndex=null;
  clearHover();
  window.monitorKey?.();
@@ -628,7 +625,7 @@ function pick(e){
   if(hit.object.material.depthWrite===false)continue;
   let m=hit.object;while(m&&m!==world){
    if(!m.visible)break;
-   if(m.name)return [m.name,hit.object];
+   if(m.name)return [m.name,hit.object,hit.uv];
    m=m.parent
   }
   if(m===world)break;
@@ -665,6 +662,7 @@ function click(e){
  if(name)window.tickSound()
 }
 function clearHover(){
+ if(view==='contact')contactDisplay.point();
  canvas.parentNode.classList.remove('active-target');
 }
 let hoverFrame,hoveredKey;
@@ -681,7 +679,11 @@ function updateHover(e){
  hoverFrame=requestAnimationFrame(()=>{
   hoverFrame=0;
   if(drag||zoomed||!canvas.matches(':hover'))return;
-  const [name,obj]=pick(e);
+  const [name,obj,uv]=pick(e);
+  if(view==='contact'){
+   if(name==='screen'&&uv)contactDisplay.point(uv.x,1-uv.y);
+   else contactDisplay.point();
+  }
   highlightKey(keyLetters.has(obj)?obj:null);
   canvas.parentNode.classList.toggle('active-target',!!name);
  })
@@ -733,7 +735,9 @@ new ResizeObserver(invalidate).observe(canvas);
 document.addEventListener('visibilitychange',invalidate);
 window.addEventListener('pageshow',invalidate);
 invalidate();
-return {change,reset,rotate,light,preview,pullBack,zoom(on,mode,done){
+return {change,reset,rotate,light,preview,pullBack,
+ redrawContact(){screenDirty=true;invalidate()},
+ zoom(on,mode,done){
  zoomFrom=zoom;
  zoomStarted=performance.now();
  zoomTarget=on?1:0;

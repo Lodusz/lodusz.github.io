@@ -47,6 +47,7 @@ function pageTo(next,remember=true){
  const hash='#'+next;
  if(remember&&location.hash!==hash)history.pushState(null,'',hash);
  page=next;
+ contactDisplay.connect(page==='contact'?()=>pc?.redrawContact?.():null);
  const profile=page==='projects'||page==='home';
  all('.text section').forEach(el=>el.hidden=el.id!==(profile?'home':page)+'-panel');
  all('nav a').forEach(el=>{
@@ -160,7 +161,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='copy'){
   const msg=$('#copied');
   clearTimeout(copyTimer);
-  try{await navigator.clipboard.writeText('@continuzzz');msg.textContent='Скопировано'}
+  try{await navigator.clipboard.writeText('@continuzzz');msg.textContent='Скопировано';contactDisplay.copied()}
   catch{msg.textContent='@continuzzz';window.getSelection().selectAllChildren(msg)}
   copyTimer=setTimeout(()=>msg.textContent='',3000);
  }
@@ -286,12 +287,19 @@ function fallback(){
   base.style.setProperty('--disk-color',projects[current][4]);
   const home=['<i class="lite-smile"></i>','MAXIM OS<br>&gt; HELLO, WORLD_','GO + JAVA'][face];
   const preview=['25:00','EVO<br>MESSENGER','MINI CLOUD','TASK BOT'][peek??current];
-  glass.innerHTML=peek!==null?preview:page==='projects'?'<small>A:/PROJECTS/0'+(current+1)+'</small>'+preview+'<small>▶ ЗАПУСТИТЬ</small>':
-   page==='contact'?'<svg style="width:12cqw;height:12cqw"><use href="#plane"/></svg>@continuzzz':page==='skills'?'GO + JAVA<br>2GIS':home;
+  if(page==='contact')glass.replaceChildren(contactDisplay.canvas);
+  else glass.innerHTML=peek!==null?preview:page==='projects'?'<small>A:/PROJECTS/0'+(current+1)+'</small>'+preview+'<small>▶ ЗАПУСТИТЬ</small>':
+   page==='skills'?'GO + JAVA<br>2GIS':home;
   glass.setAttribute('aria-label',page==='projects'?'Запустить '+projects[current][0]:page==='contact'?'Открыть Telegram':page==='skills'?'Опыт и технологии':'Сменить изображение');
  }
  $('#lite-lamp').onclick=e=>{e.stopPropagation();$('#lightKey').click()};
  $('#lite-disks').onclick=()=>selectDisk(page==='projects'?(current+1)%projects.length:0);
+ glass.onpointermove=e=>{
+  if(page!=='contact'||e.pointerType!=='mouse')return;
+  const r=glass.getBoundingClientRect();
+  contactDisplay.point((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+ };
+ glass.onpointerleave=()=>contactDisplay.point();
  glass.onclick=()=>{
   if(page==='projects')window.openMonitor('promo');
   else if(page==='home'){face=(face+1)%3;refresh()}
