@@ -1,9 +1,9 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const projects=[
- ['Такт','tact','Таймер для работы и отдыха. Закрепляется поверх окон и сворачивается в трей.','C# · WPF · .NET','#3758ff','Таймер'],
- ['Evo Messenger','evo-messenger','Чат на WebSocket. Проследи путь сообщения от отправки до доставки.','Go · Gin · Kafka · PostgreSQL','#238fc5','Мессенджер'],
- ['Mini Cloud','go-mini-cloud','S3-хранилище. Загружает файл по частям и находит дубликаты.','Go · Streaming I/O · WAL','#229c80','Хранилище'],
- ['Task Bot','bot-tg-order','Telegram-бот для заказов. Добавь заказ в очередь и отметь его выполненным.','Go · Telegram Bot API · Docker','#905cd7','Бот']
+ ['Такт','tact','Таймер для работы и отдыха. Закрепляется поверх окон и сворачивается в трей.','C# · WPF · .NET','#637e69','Таймер'],
+ ['Evo Messenger','evo-messenger','Чат на WebSocket. Проследи путь сообщения от отправки до доставки.','Go · Gin · Kafka · PostgreSQL','#708587','Мессенджер'],
+ ['Mini Cloud','go-mini-cloud','S3-хранилище. Загружает файл по частям и находит дубликаты.','Go · Streaming I/O · WAL','#8c9069','Хранилище'],
+ ['Task Bot','bot-tg-order','Telegram-бот для заказов. Добавь заказ в очередь и отметь его выполненным.','Go · Telegram Bot API · Docker','#887c8d','Бот']
 ];
 let pc,page='home',current=0,audio,sound=false;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,7 +23,6 @@ function projectAt(i){
  all('.disk').forEach((el,j)=>el.classList.toggle('last-open',j===i));
  pc?.change('projects',i);
 }
-function diskName(i){return projects[i][0]}
 function selectDisk(i){
  if(document.body.classList.contains('using-crt'))return;
  if(page!=='projects'&&page!=='home')pageTo('home');
@@ -98,9 +97,41 @@ function displayAngle(deg){
  $('.ruler').style.setProperty('--angle',((value+180)/3.6)+'%');
 }
 $('#angle').oninput=e=>pc?.rotate?.(+e.target.value);
+// The supplied song is fetched only after a listener presses play.
+const track=$('#track'),musicControls=all('[data-music]');
+track.volume=.28;
+let trackNotice;
+function musicState(){
+ const playing=!track.paused&&!track.ended;
+ for(const control of musicControls){
+  const action=playing?'Поставить музыку на паузу':'Включить музыку';
+  control.setAttribute('aria-pressed',String(playing));
+  control.setAttribute('aria-label',action+' — Kanye West, I Wonder');
+  control.querySelector('use').setAttribute('href',playing?'#pause-track':'#play');
+ }
+}
+function musicFailure(){
+ const notice=$('#trackStatus');
+ notice.textContent='Не удалось воспроизвести I Wonder. Попробуй ещё раз.';
+ notice.hidden=false;
+ clearTimeout(trackNotice);
+ trackNotice=setTimeout(()=>notice.hidden=true,4200);
+ musicState();
+}
+track.addEventListener('play',musicState);
+track.addEventListener('pause',musicState);
+track.addEventListener('ended',musicState);
+async function toggleMusic(){
+ $('#trackStatus').hidden=true;
+ if(!track.paused){track.pause();return}
+ if(track.error)track.load();
+ try{await track.play()}catch(err){if(err.name!=='AbortError')musicFailure()}
+}
+
 let copyTimer;
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button,a');if(!b)return;
+ if(b.hasAttribute('data-music')){toggleMusic();return}
  const {view,disk,tab}=b.dataset;
  if(view){
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
@@ -123,9 +154,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='soundKey'){
   sound=!sound;
   b.setAttribute('aria-pressed',sound);
-  b.title=sound?'Выключить звук':'Включить звук';
-  b.setAttribute('aria-label',b.title);
-  b.querySelector('em').textContent=sound?'вкл':'выкл';
+  switchIcon(b,sound?'speaker-on':'speaker-off',sound?'Выключить звуки интерфейса':'Включить звуки интерфейса');
  }
  if(b.id==='reset')pc?.reset();
  if(b.id==='copy'){
@@ -145,30 +174,50 @@ function updateTime(){
 updateTime();
 setInterval(()=>{if(!document.hidden)updateTime()},1000);
 
-// Keep the actual button label intact while a brief glyph sweep runs over it.
-for(const label of all('.solid span,.disk b')){
+// Render a single string in a stable slot. Each control keeps its accessible name.
+for(const label of all('nav a span,.disk b,#musicKey span')){
  const button=label.parentElement,original=label.textContent;
- const glyphs='01+*=/[]_';
- let frame;
- function restore(){
-  cancelAnimationFrame(frame);
-  label.removeAttribute('data-effect');
-  label.classList.remove('scrambling');
- }
- button.addEventListener('pointerenter',e=>{
-  if(reduceMotion.matches||e.pointerType!=='mouse')return;
-  restore();
-  const start=performance.now();
-  function sweep(t){
-   const f=Math.floor((t-start)/28);
-   if(f>=original.length+3){restore();return}
-   label.dataset.effect=[...original].map((c,i)=>i<=f&&i>f-3&&c!==' '?glyphs[(f+i*3)%glyphs.length]:c).join('');
-   label.classList.add('scrambling');
-   frame=requestAnimationFrame(sweep);
+ const chars=Array.from(original),letters=chars.filter(c=>c!==' ');
+ const project=button.classList.contains('disk');
+ const duration=project?(letters.length<=5?340:295):250;
+ const frames=project?7:6;
+ if(button.closest('nav'))button.setAttribute('aria-label',original);
+ let timer;
+ function clear(){
+  clearTimeout(timer);
+  if(label.classList.contains('mixing')){
+   label.textContent=original;
+   label.classList.remove('mixing');
+   label.style.removeProperty('width');
   }
-  frame=requestAnimationFrame(sweep);
- });
- button.addEventListener('pointerleave',restore);
+ }
+ function mix(){
+  clear();
+  if(reduceMotion.matches||button.disabled||letters.length<2)return;
+  const width=label.getBoundingClientRect().width;
+  if(!width)return;
+  label.style.width=width+'px';
+  label.classList.add('mixing');
+  let frame=0;
+  function sweep(){
+   if(frame===frames){clear();return}
+   const group=Math.min(letters.length,frame%2?3:letters.length<=5?2:4);
+   const from=Math.round((letters.length-group)*frame/(frames-1));
+   const sequence=letters.slice();
+   const part=sequence.splice(from,group);
+   const step=1+frame%(group-1);
+   sequence.splice(from,0,...part.slice(step),...part.slice(0,step));
+   let i=0;
+   label.textContent=chars.map(c=>c===' '?c:sequence[i++]).join('');
+   frame++;
+   // Schedule each visible step, even when WebGL is busy rendering a preview.
+   timer=setTimeout(sweep,duration/frames);
+  }
+  sweep();
+ }
+ button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')mix()});
+ button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))mix()});
+ for(const type of ['pointerleave','pointercancel','blur','click'])button.addEventListener(type,clear);
 }
 
 // A small orbital wire sculpture next to the name. It rests between gestures.
@@ -200,8 +249,8 @@ function signature(){
   else frame=0;
  }
  function animate(){if(!reduceMotion.matches&&!frame)frame=requestAnimationFrame(spin)}
- $('#name').onpointerenter=()=>{target+=Math.PI;animate()};
- $('#name').onpointermove=e=>{if(e.pointerType==='mouse'){target+=e.movementX*.009;animate()}};
+ $('.byline').onpointerenter=()=>{target+=Math.PI;animate()};
+ $('.byline').onpointermove=e=>{if(e.pointerType==='mouse'){target+=e.movementX*.009;animate()}};
  draw();
  return draw;
 }

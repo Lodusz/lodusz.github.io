@@ -55,7 +55,7 @@ function texture(w,h,paint){
  paint(c.getContext('2d'),w,h);
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex
 }
-const cream='#e3e3df',ivory='#fafaf7',edge='#a3a39f',trim='#646461',ink='#242426',blueKey='#365aff',coffee='#424246';
+const cream='#e3e3df',ivory='#fafaf7',edge='#a3a39f',trim='#646461',ink='#242426',accentKey='#53755f',coffee='#424246';
 function decal(root,x,y,z,w,h,paint,side=false){
  const map=texture(512,Math.max(48,Math.round(512*h/w)),paint);
  const a=mesh(root,new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:.8}),x,y,z);
@@ -75,10 +75,10 @@ const keyLight=place(scene,new T.DirectionalLight('#ffffff',2.18),-5,8,4);
 keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);
 Object.assign(keyLight.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:23});
 keyLight.shadow.normalBias=.018;keyLight.shadow.bias=-.0002;
-const sky=place(scene,new T.HemisphereLight('#ffffff','#b2b4bc',1.69));
-const rim=place(scene,new T.DirectionalLight('#fafaff',1.34),2,5,-4);
-const fill=place(scene,new T.DirectionalLight('#ceedff',.36),4,2,6);
-const glow=place(world,new T.PointLight('#6dffe3',0,4),-.15,2.35,2.54);
+const sky=place(scene,new T.HemisphereLight('#ffffff','#b8bbb5',1.69));
+const rim=place(scene,new T.DirectionalLight('#fafbf8',1.34),2,5,-4);
+const fill=place(scene,new T.DirectionalLight('#f1faf6',.36),4,2,6);
+const glow=place(world,new T.PointLight('#b6f9cc',0,4),-.15,2.35,2.54);
 const baseShadow=shade(world,.35,.002,-.18,7.7,6.35,.20,false,.51);
 shade(world,0,.005,0,5.25,4.35,.36,false,.30);
 shade(world,0,.007,0,4.16,3.54,.6,false,.15);
@@ -131,17 +131,17 @@ for(let i=0;i<positions.count;i++){
  positions.setXYZ(i,x,y,.113*(1-(x/1.53)**2)*(1-(y/1.15)**2));
 }
 const monitor=mesh(pc,screenGeo,glass,0,sy,1.66);monitor.name='screen';monitor.castShadow=false;
-const lightMat=new T.MeshBasicMaterial({color:0xb6fc41});
+const lightMat=new T.MeshBasicMaterial({color:0x98e79f});
 box(pc,.157,.069,.015,.007,trim,1.41,.4,1.643);
 box(pc,.124,.038,.019,.008,lightMat,1.41,.4,1.65);
 box(pc,1.83,.21,.062,.03,'#988d77',.705,.898,1.648);
 box(pc,1.79,.154,.064,.03,'#403932',.705,.905,1.662);
 box(pc,1.71,.091,.063,.029,'#11100f',.705,.923,1.673);
 box(pc,.29,.118,.053,.022,trim,1.435,.623,1.648);
-const eject=box(pc,.257,.088,.09,.024,blueKey,1.435,.625,1.681);eject.name='eject';
+const eject=box(pc,.257,.088,.09,.024,accentKey,1.435,.625,1.681);eject.name='eject';
 for(let j=0;j<10;j++)box(pc,.045,.30,.03,.014,'#504c41',-1.534+j*.092,.568,1.64);
 decal(pc,-1.099,1.007,1.645,.972,.294,(c,w,h)=>{
- c.fillStyle='#3055fa';for(let i=0;i<3;i++){c.beginPath();c.moveTo(i*42,121);c.lineTo(i*42+44,27);c.lineTo(i*42+75,27);c.lineTo(i*42+31,121);c.fill()}
+ c.fillStyle='#506e57';for(let i=0;i<3;i++){c.beginPath();c.moveTo(i*42,121);c.lineTo(i*42+44,27);c.lineTo(i*42+75,27);c.lineTo(i*42+31,121);c.fill()}
  c.font='900 62px Arial';c.fillStyle='#302a28';c.fillText('LO-DZ',188,96);
 });
 for(let i=0;i<11;i++){
@@ -181,7 +181,7 @@ rows.forEach((row,j)=>{
  let x=-1.8825;
  row.forEach((v,i)=>{
   const w=v*unit-.022;
-  const color=j===0&&i===0||j===2&&i===row.length-1?blueKey:v>1&&v<6?'#9a9a9a':ivory;
+  const color=j===0&&i===0||j===2&&i===row.length-1?accentKey:v>1&&v<6?'#9a9a9a':ivory;
   const key=box(topKeys,w,.15,.214,.031,color,x+w/2+.011,.258,z,2);
   keycaps.push(key);
   if(j>0&&j<4&&v===1&&keyboardRows[j][i-1])keyLetters.set(key,keyboardRows[j][i-1]);
@@ -230,30 +230,30 @@ box(mouse,.027,.02,.35,.01,coffee,0,.314,-.254);
 const lamp=group(world,2.9,0,-.8);
 lamp.name='lamp';
 shade(lamp,0,.013,0,2.15,1.9,.45,false,.31);
-const lampPaint='#304fff';
-cylinder(lamp,.56,.63,.12,'#182166',0,.085,0,48);
+const lampPaint='#75927a';
+cylinder(lamp,.56,.63,.12,'#34493b',0,.085,0,48);
 cylinder(lamp,.51,.56,.125,lampPaint,0,.181,0,48);
-cylinder(lamp,.15,.19,.38,'#1e32b4',0,.346,0,36);
+cylinder(lamp,.15,.19,.38,'#506854',0,.346,0,36);
 tube(lamp,[[0,.40,0],[.09,1.05,-.05],[.45,2.32,-.17],[.57,3.38,-.16],[.27,3.74,.06],[.01,3.74,.15]],.061,lampPaint);
 const head=group(lamp,-.02,3.66,.25);
 head.rotation.z=-.34;
 head.rotation.x=-.24;
 cylinder(head,.285,.62,.56,lampPaint,0,-.21,0,56);
-cylinder(head,.623,.625,.065,'#1c33b5',0,-.501,0,56);
-const lampLens=new T.MeshStandardMaterial({color:'#f6fcff',emissive:'#bedfff',emissiveIntensity:0,roughness:.65});
+cylinder(head,.623,.625,.065,'#4c6352',0,-.501,0,56);
+const lampLens=new T.MeshStandardMaterial({color:'#f8f6e8',emissive:'#f4edd4',emissiveIntensity:0,roughness:.65});
 cylinder(head,.564,.57,.036,lampLens,0,-.543,0,56);
-cylinder(head,.117,.154,.14,'#1c2a8b',0,.12,0,32);
+cylinder(head,.117,.154,.14,'#425646',0,.12,0,32);
 box(lamp,.43,.062,.36,.038,'#3a3028',0,.264,.363);
 const switchPivot=group(lamp,0,.341,.363);
 switchPivot.name='lamp-switch';
-box(switchPivot,.356,.105,.305,.029,'#f0f3ff');
+box(switchPivot,.356,.105,.305,.029,'#f6f7ed');
 box(switchPivot,.021,.005,.078,.002,'#3d332a',0,.053,-.073);
 const offSymbol=mesh(switchPivot,new T.TorusGeometry(.04,.011,6,24),'#3d332a',0,.054,.068);
 offSymbol.rotation.x=-Math.PI/2;
-const lampLight=place(world,new T.PointLight('#d9ebff',0,8,2),2.71,3.07,-.32);
+const lampLight=place(world,new T.PointLight('#fff0d6',0,8,2),2.71,3.07,-.32);
 tube(world,[[2.9,.11,-1.34],[3.32,.042,-1.94],[2.65,.042,-2.61],[1.84,.041,-2.4]],.027,cable);
 // Project cartridges: labelled on both the loose stack and the inserted disk.
-const colors=['#3758ff','#238fc5','#229c80','#905cd7'];
+const colors=['#637e69','#708587','#8c9069','#887c8d'];
 function floppy(root,index,x,y,z,rot){
  const g=group(root,x,y,z);g.rotation.y=rot;g.name='disk'+index;
  box(g,1.53,.083,1.525,.038,colors[index]);
@@ -303,7 +303,7 @@ function positionDisks(dt){
    }
   }
  }
- lightMat.color.set(travel===1&&read<1&&Math.floor(read*6)%2===0?0x408eff:0xb6fc41);
+ lightMat.color.set(travel===1&&read<1&&Math.floor(read*6)%2===0?0xb8debf:0x98e79f);
  // Only move the selected disk once the disks above it are clear.
  // The return trip follows the exact same path in reverse.
  const split=drive>0 ? .22 : 0;
@@ -348,16 +348,16 @@ function preview(index){
 }
 function screenPaint(t){
  const showing=previewIndex!==null;
- const cyan='#8cffe1',mint='#84ffb1',violet='#b09cff';
+ const cyan='#c4f4d0',mint='#a5e8bf',violet='#c7c7a6';
  const green=c.createRadialGradient(400,220,16,384,294,467);
- green.addColorStop(0,night?'#093344':'#282b2c');green.addColorStop(1,'#0b1115');
+ green.addColorStop(0,night?'#16332b':'#282b2c');green.addColorStop(1,'#0b1115');
  c.fillStyle=green;c.fillRect(0,0,768,576);
  const pixel=(x,y,w,h,tone)=>{c.fillStyle=tone;c.fillRect(x,y,w,h)};
  c.save();
- c.shadowColor='#12ffb0';c.shadowBlur=15;
+ c.shadowColor='#72cb94';c.shadowBlur=15;
  if(zoomTarget&&loading==='game'&&zoom>.38){
-  c.shadowColor='#5a82ff';
-  const accent='#acc5ff';
+  c.shadowColor='#8aaa8e';
+  const accent='#c0d8c6';
   for(let i=0;i<8;i++){
    pixel(304+10*i,138+9*i,13,35,accent);
    pixel(451-10*i,138+9*i,13,35,accent);
@@ -370,7 +370,7 @@ function screenPaint(t){
   const closed=!low&&t%4800<152;
   const dx=hoverX*23,dy=hoverY*17;
   const faceColor=night?cyan:'#fffdf2';
-  c.shadowColor=night?'#12ffb0':'#fff8e26b';
+  c.shadowColor=night?'#72cb94':'#fff8e26b';
   c.translate(dx,dy);
   for(const x of [234,486])pixel(x,closed?217:153,51,closed?18:114,faceColor);
   for(let i=0;i<5;i++){
@@ -379,9 +379,9 @@ function screenPaint(t){
    pixel(536-i*29,306+22*h,30,30,faceColor)
   }
   pixel(319,372,136,30,faceColor);
-  c.shadowBlur=8;c.shadowColor='#6891ff';
+  c.shadowBlur=8;c.shadowColor='#7ba08c';
   for(let x of [135,560])for(let i=0;i<3;i++){
-   pixel(x+i*29,290,13,16,'#799cff');pixel(x+i*29-8,303,13,16,'#799cff')
+   pixel(x+i*29,290,13,16,'#a8c9a8');pixel(x+i*29-8,303,13,16,'#a8c9a8')
   }
  }else if(!showing&&view==='home'&&mode===1){
   c.shadowBlur=0;const g=c.createLinearGradient(0,0,0,460);
@@ -416,10 +416,10 @@ function screenPaint(t){
    for(let i=0;i<20;i++)pixel(144+24*i,318,19,36,i<20*read?cyan:'#387767');
   }else{
    const item=previewIndex??current;
-   c.shadowBlur=7;crtText('A:/PROJECTS/0'+(item+1),108,37,'#a1ecd2');
+   c.shadowBlur=7;crtText('A:/PROJECTS/0'+(item+1),108,37,'#b8e3c9');
    if(item===0){
-    c.shadowColor='#4c83ff';crtText('25:00',347,169,'#dbe6ff');
-    for(let i=0;i<37;i++)pixel(126+14*i,399,6,i%4?12:26,'#608dff');
+    c.shadowColor='#74a47e';crtText('25:00',347,169,'#e5f1dc');
+    for(let i=0;i<37;i++)pixel(126+14*i,399,6,i%4?12:26,'#a9c5a5');
    }else if(item===1){
     for(let j=0;j<2;j++){let x=j?319:150,y=j?300:166;
      pixel(x,y,290,107,j?mint:cyan);pixel(x+(j?228:27),y+105,31,21,j?mint:cyan);
@@ -435,14 +435,13 @@ function screenPaint(t){
  }else if(view==='skills'){
   crtText('> WHOAMI',135,49,cyan);crtText('GO + JAVA',305,104,mint);crtText('BACKEND @ 2GIS',431,49,cyan)
  }else{
-  c.shadowColor='#228dff66';c.shadowBlur=22;
-  const blue=c.createLinearGradient(384,64,384,394);
-  blue.addColorStop(0,'#36c1ff');blue.addColorStop(1,'#1685db');
-  c.fillStyle=blue;c.beginPath();c.arc(384,229,160,0,TAU);c.fill();
-  c.save();c.shadowBlur=0;c.fillStyle='#fff';
+  c.shadowColor='#dcead448';c.shadowBlur=15;
+  c.fillStyle=night?'#c3d6c1':'#e5e9e2';
+  c.beginPath();c.arc(384,229,160,0,TAU);c.fill();
+  c.save();c.shadowBlur=0;c.fillStyle='#202824';
   c.translate(384,229);c.scale(13.33,13.33);c.translate(-12,-12);
   c.fill(new Path2D('M5.2 11.6Q10 9.5 18.4 6.3C19.2 6 19.6 6.3 19.5 7.3L17.6 17.4Q17.3 19.5 15.8 18.5L11.3 15.4Q10.6 14.9 11.4 14.1L16.2 9.4Q16.6 8.9 16 9.2L9.3 13.6Q8.7 14 7.7 13.7L5 12.8Q3.4 12.3 5.2 11.6Z'));c.restore();
-  crtText('@continuzzz',485,70,'#f3fbff')
+  crtText('@continuzzz',485,70,'#e2e8de')
  }
  c.restore();
  const dark=c.createRadialGradient(384,297,153,384,294,467);dark.addColorStop(0,'#00000000');dark.addColorStop(.85,'#00040b33');dark.addColorStop(1,'#00040bbb');c.fillStyle=dark;c.fillRect(0,0,768,576);
@@ -560,7 +559,7 @@ function invalidate(){
 }
 function change(page,index){
  previewIndex=null;
- clearHint();
+ clearHover();
  window.monitorKey?.();
  previousTime=performance.now();
  view=page;current=index;
@@ -575,10 +574,10 @@ function change(page,index){
 }
 function reset(){targetTurn=-.399;targetTilt=.015;hoverX=hoverY=0;invalidate()}
 function light(on){
- night=on;sky.intensity=on?.55:1.69;sky.color.set(on?'#8297ff':'#ffffff');
- keyLight.intensity=on?.7:2.18;keyLight.color.set(on?'#92beff':'#ffffff');
+ night=on;sky.intensity=on?.55:1.69;sky.color.set(on?'#a0bcb2':'#ffffff');
+ keyLight.intensity=on?.7:2.18;keyLight.color.set(on?'#becdc2':'#ffffff');
  fill.intensity=on?.28:.36;
- rim.intensity=on?2.45:1.34;rim.color.set(on?'#7190ff':'#fafaff');
+ rim.intensity=on?2.45:1.34;rim.color.set(on?'#b9cfb8':'#fafbf8');
  glow.intensity=on?3.1:0;
  lampLight.intensity=on?13:0;
  lampLens.emissiveIntensity=on?1.1:0;
@@ -629,24 +628,11 @@ function click(e){
  }
  if(name)window.tickSound()
 }
-const label=document.getElementById('object-label');
-function clearHint(){
- label.hidden=true;
+function clearHover(){
  canvas.parentNode.classList.remove('active-target');
 }
-function hintText(name){
- if(name?.startsWith('disk'))return window.diskName(Number(name.slice(4)));
- if(name==='lamp'||name==='lamp-switch')return night?'Выключить лампу':'Включить лампу';
- if(name==='screen'){
-  if(view==='home')return 'Сменить экран';
-  if(view==='contact')return 'Открыть Telegram';
-  if(view==='projects')return 'Запустить '+window.diskName(current);
-  return document.getElementById('jobs').hidden?'Показать опыт':'Показать стек';
- }
- return '';
-}
 let hoverFrame,hoveredKey;
-const keyHighlight=material('#8baeff');
+const keyHighlight=material('#a6bfa3');
 function highlightKey(key){
  if(hoveredKey===key)return;
  if(hoveredKey)hoveredKey.material=material(ivory);
@@ -654,22 +640,14 @@ function highlightKey(key){
  if(hoveredKey)hoveredKey.material=keyHighlight;
  invalidate();
 }
-function targetHint(e){
+function updateHover(e){
  if(hoverFrame)return;
  hoverFrame=requestAnimationFrame(()=>{
   hoverFrame=0;
   if(drag||zoomed||!canvas.matches(':hover'))return;
   const [name,obj]=pick(e);
   highlightKey(keyLetters.has(obj)?obj:null);
-  const hint=hintText(name);
   canvas.parentNode.classList.toggle('active-target',!!name);
-  label.hidden=!hint;
-  if(!hint)return;
-  if(label.textContent!==hint)label.textContent=hint;
-  const r=canvas.getBoundingClientRect();
-  const x=Math.min(r.width-label.offsetWidth-12,e.clientX-r.left+16);
-  const y=Math.min(r.height-label.offsetHeight-12,e.clientY-r.top+16);
-  label.style.transform='translate('+x+'px,'+y+'px)';
  })
 }
 let lastW=0,lastH=0,lastRatio=0;
@@ -684,7 +662,7 @@ function syncSize(){
 }
 canvas.onpointerdown=e=>{
  if(zoomed||e.button!==0)return;
- clearHint();
+ clearHover();
  drag=[e.clientX,e.clientY,targetTurn,targetTilt];canvas.setPointerCapture(e.pointerId)
 };
 canvas.onpointermove=e=>{
@@ -695,7 +673,7 @@ canvas.onpointermove=e=>{
   targetTilt=Math.max(-.285,Math.min(.62,drag[3]+(e.clientY-drag[1])*.004));
   invalidate()
  }else if(e.pointerType==='mouse'){
-  targetHint(e);
+  updateHover(e);
   if(low||hoveredKey)return;
   hoverX=(e.clientX-b.left)/b.width*2-1;hoverY=(e.clientY-b.top)/b.height*2-1;
   screenDirty=true;invalidate()
@@ -706,7 +684,7 @@ canvas.onpointerup=e=>{
  drag=null;
 };
 canvas.onpointercancel=()=>drag=null;
-canvas.onpointerleave=()=>{clearHint();highlightKey(null);hoverX=hoverY=0;screenDirty=true;invalidate()};
+canvas.onpointerleave=()=>{clearHover();highlightKey(null);hoverX=hoverY=0;screenDirty=true;invalidate()};
 canvas.onkeydown=e=>{
  if(['ArrowRight','ArrowLeft','Enter','Home'].includes(e.key))e.preventDefault();
  if(e.key==='ArrowRight')targetTurn+=.32;
@@ -726,7 +704,7 @@ return {change,reset,rotate,light,preview,zoom(on,mode,done){
  onSettle=done;
  loading=mode;
  if(on){
-  zoomed=true;drag=null;clearHint();
+  zoomed=true;drag=null;clearHover();
   highlightKey(null);
  }
  screenDirty=true;invalidate();

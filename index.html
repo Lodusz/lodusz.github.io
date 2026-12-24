@@ -4,10 +4,10 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maxim Mindavletov — Backend Developer</title>
 <meta name="description" content="Максим Миндавлетов — бэкенд-разработчик в 2ГИС. Go, Java и четыре проекта с интерактивными демо.">
-<link rel="preload" href="assets/onest.ttf?v=1b9d054e8a5f" as="font" type="font/ttf" crossorigin>
-<link rel="icon" href="assets/mark.svg?v=1b9d054e8a5f"><link rel="stylesheet" href="assets/style.css?v=1b9d054e8a5f">
-<script defer src="assets/three.min.js?v=1b9d054e8a5f"></script><script defer src="assets/scene.js?v=1b9d054e8a5f"></script><script defer src="assets/app.js?v=1b9d054e8a5f"></script>
-<script defer src="assets/arcade.js?v=1b9d054e8a5f"></script><script defer src="assets/extras.js?v=1b9d054e8a5f"></script>
+<link rel="preload" href="assets/onest.ttf?v=2032ee3cf83c" as="font" type="font/ttf" crossorigin>
+<link rel="icon" href="assets/mark.svg?v=2032ee3cf83c"><link rel="stylesheet" href="assets/style.css?v=2032ee3cf83c">
+<script defer src="assets/three.min.js?v=2032ee3cf83c"></script><script defer src="assets/scene.js?v=2032ee3cf83c"></script><script defer src="assets/app.js?v=2032ee3cf83c"></script>
+<script defer src="assets/arcade.js?v=2032ee3cf83c"></script><script defer src="assets/extras.js?v=2032ee3cf83c"></script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -21,7 +21,10 @@
 <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 2"/></symbol>
 <symbol id="code" viewBox="0 0 24 24"><path d="M7 6.5 1.5 12 7 17.5M17 6.5l5.5 5.5-5.5 5.5M14.4 4 9.6 20"/></symbol>
 <symbol id="play" viewBox="0 0 20 20"><path fill="currentColor" stroke="none" d="M5 3v14l11-7z"/></symbol>
-<symbol id="plane" viewBox="0 0 24 24" stroke="none"><circle cx="12" cy="12" r="12" fill="#269fea"/><path fill="white" d="M5.2 11.6Q10 9.5 18.4 6.3C19.2 6 19.6 6.3 19.5 7.3L17.6 17.4Q17.3 19.5 15.8 18.5L11.3 15.4Q10.6 14.9 11.4 14.1L16.2 9.4Q16.6 8.9 16 9.2L9.3 13.6Q8.7 14 7.7 13.7L5 12.8Q3.4 12.3 5.2 11.6Z"/></symbol>
+<symbol id="plane" viewBox="0 0 24 24" stroke="none"><circle cx="12" cy="12" r="12" fill="#e1e9dd"/><path fill="#202824" d="M5.2 11.6Q10 9.5 18.4 6.3C19.2 6 19.6 6.3 19.5 7.3L17.6 17.4Q17.3 19.5 15.8 18.5L11.3 15.4Q10.6 14.9 11.4 14.1L16.2 9.4Q16.6 8.9 16 9.2L9.3 13.6Q8.7 14 7.7 13.7L5 12.8Q3.4 12.3 5.2 11.6Z"/></symbol>
+<symbol id="speaker-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="speaker-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m2-9q6 6 0 12"/></symbol>
+<symbol id="pause-track" viewBox="0 0 20 20"><path d="M7 4v12m6-12v12" stroke-width="3"/></symbol>
 </defs></svg>
 <div class="page">
 <div class="guides" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -31,12 +34,14 @@
    <g stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"><path d="M16 14v6m1 2v2h3v2h8v-2h3v-2"/><path class="wink" d="M32 14v6"/></g>
    <path d="M33 35h6" stroke="var(--contrast)" stroke-width="2"/></svg><span>lodusz.</span></a>
  <nav aria-label="Портфолио">
-  <a href="#projects" data-view="projects" aria-current="page"><span>Проекты</span><sup>04</sup></a>
+  <a href="#projects" data-view="projects" aria-current="page"><span>Проекты</span></a>
   <a href="#skills" data-view="skills"><span>Опыт и стек</span></a>
   <a href="#contact" data-view="contact"><span>Контакты</span></a>
  </nav>
  <div class="toggles">
-  <button id="soundKey" title="Включить звук" aria-label="Включить звук" aria-pressed="false"><i class="bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>Звук <em>выкл</em></span></button>
+  <button id="musicKey" data-music aria-pressed="false" aria-label="Включить музыку — Kanye West, I Wonder" title="Kanye West — I Wonder"><i class="bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>Музыка</span><svg aria-hidden="true"><use href="#play"/></svg></button>
+  <audio id="track" preload="none" src="assets/i-wonder.mp3?v=2032ee3cf83c"></audio>
+  <button id="soundKey" title="Включить звуки интерфейса" aria-label="Включить звуки интерфейса" aria-pressed="false"><svg><use href="#speaker-off"/></svg></button>
   <button id="lightKey" title="Тёмная тема" aria-label="Тёмная тема"><svg><use href="#moon"/></svg></button>
  </div>
 </header>
@@ -44,12 +49,15 @@
 <div class="text">
 <section id="home-panel" aria-labelledby="name">
  <div class="intro">
- <div class="over">Backend Developer</div>
- <h1 id="name">Maxim<canvas id="knot" width="216" height="172" aria-hidden="true"></canvas><br>Mindavletov</h1>
- <p>Пишу на Go и Java. В <strong>2ГИС</strong> разрабатываю<br class="wide-break"> микросервисы для рекламной платформы.</p>
+  <div class="byline">
+   <canvas id="knot" width="216" height="172" aria-hidden="true"></canvas>
+   <div><h1 id="name">Maxim Mindavletov</h1>
+   <span>Backend developer <i aria-hidden="true">/</i> Go &amp; Java</span></div>
+  </div>
+  <p>Разрабатываю высоконагруженные микросервисы в команде рекламной платформы <strong>2ГИС.</strong></p>
  </div>
  <div class="work" role="region" aria-label="Проекты">
-  <div class="work-label"><span>Проекты <sup>04</sup></span><span>Демо</span><span>Код</span></div>
+  <div class="work-label"><span>Проекты</span><span>Демо</span><span>Код</span></div>
   <div class="disks"></div>
  </div>
 </section>
@@ -57,7 +65,7 @@
  <div class="over">Опыт и стек</div>
  <div class="tabs" role="group" aria-label="Опыт и технологии"><button class="tab" aria-pressed="true" data-tab="jobs" aria-controls="jobs">Карьера</button><button class="tab" data-tab="stack" aria-pressed="false" aria-controls="stack">Стек</button></div>
  <div id="jobs">
- <article><time>Март 2025 — сейчас</time><h3>2ГИС · команда рекламы</h3><p>Разрабатываю высоконагруженные микросервисы. Они обрабатывают запросы рекламы и обмениваются событиями. Начинал на Java, сейчас пишу на Go.</p></article>
+ <article><time>Март 2025 — сейчас</time><h3>2ГИС · команда рекламы</h3><p>Работаю над микросервисами, которые обрабатывают запросы на показ рекламы и обмениваются событиями. Начинал на Java, сейчас пишу на Go.</p></article>
  <article><time>2022 — 2024</time><h3>Университет</h3><p>Два года работал системным администратором.</p></article></div>
 <div id="stack" hidden><dl><dt>Языки</dt><dd>Go, Java</dd><dt>Данные</dt><dd>PostgreSQL, MySQL, Redis</dd><dt>Брокеры</dt><dd>Kafka, RabbitMQ</dd><dt>Мониторинг</dt><dd>ELK Stack, Grafana, Prometheus</dd><dt>Тестирование</dt><dd>Postman, DevTools, Swagger</dd><dt>Инфраструктура</dt><dd>GitLab, Docker, Docker Compose, Kubernetes</dd><dt>Команда</dt><dd>Jira, Confluence, Redmine, Mattermost</dd></dl></div>
 <a href="#home" class="key flat back" data-view="home"><svg><use href="#forward"/></svg><span>К проектам</span></a>
@@ -84,7 +92,6 @@
   <button id="lite-mouse" aria-label="Щёлкнуть мышью"></button>
  </div>
 </div><canvas id="model" tabindex="0" aria-label="3D-компьютер. Перетащи мышью или поверни стрелками. Нажми Enter, чтобы запустить проект или сменить изображение на главной."></canvas>
-<div id="object-label" hidden aria-hidden="true"></div>
 </div>
 <div class="hint">
  <svg class="orbit"><use href="#orbit"/></svg>
@@ -107,6 +114,7 @@
 <div id="crt" hidden role="dialog" aria-modal="true" aria-label="Экран компьютера">
  <div class="os-bar">
   <span id="badge" aria-hidden="true"></span><b id="program" aria-live="polite"></b><span id="local">Аркада</span>
+  <button id="crtMusic" data-music aria-pressed="false" aria-label="Включить музыку — Kanye West, I Wonder" title="Kanye West — I Wonder"><i class="bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><svg aria-hidden="true"><use href="#play"/></svg></button>
   <button id="leave" aria-label="Выйти из монитора" title="Выйти из монитора (Esc)"><span>Выход</span><svg><use href="#close"/></svg></button>
  </div>
  <div id="desktop"></div>
@@ -116,5 +124,6 @@
   <button id="next-app" title="Следующий проект (→)" aria-label="Дальше, следующий проект">Дальше<svg><use href="#forward"/></svg></button>
  </div>
 </div>
+<div id="trackStatus" role="status" hidden></div>
 </body></html>
 
