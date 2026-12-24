@@ -59,11 +59,68 @@ document.addEventListener('click',async e=>{
  }
  tickSound()
 });
+// Retain the same project demos on browsers without hardware acceleration.
 function fallback(){
- pc=null;document.body.classList.add('no-gl');$('#model').hidden=true;$('#fallback').hidden=false;$('.hint').hidden=true;
- $('#fallback img').src='pc.png';
- $('#fallback').onclick=()=>page==='projects'?window.openMonitor('promo'):pageTo('projects');
+ if(document.body.classList.contains('no-gl'))return;
+ pc=null;
+ document.body.classList.add('no-gl');
+ $('#model').hidden=true;
+ $('#fallback').hidden=false;
+ $('.hint').hidden=true;
+ const glass=$('#lite-screen'),base=$('#lite-pc');
+ let face=0;
+ function refresh(){
+  $('#lite-disks').innerHTML=$('.disk').innerHTML;
+  base.classList.toggle('has-disk',page==='projects');
+  base.style.setProperty('--disk-color',projects[current][4]);
+  const home=['<i class="lite-smile"></i>','MAXIM OS<br>&gt; HELLO, WORLD_','GO + JAVA'][face];
+  const preview=['25:00','EVO<br>MESSENGER','MINI CLOUD','TASK BOT'][current];
+  glass.innerHTML=page==='projects'?'<small>A:/PROJECTS/0'+(current+1)+'</small>'+preview+'<small>▶ ЗАПУСТИТЬ</small>':
+   page==='contact'?'@continuzzz':page==='skills'?'GO + JAVA<br>2GIS':home;
+  glass.setAttribute('aria-label',page==='projects'?'Запустить '+projects[current][0]:'Сменить изображение');
+ }
+ $('#lite-lamp').onclick=()=>$('#lightKey').click();
+ $('#lite-disks').onclick=()=>page==='projects'?projectNext():pageTo('projects');
+ glass.onclick=()=>{
+  if(page==='projects')window.openMonitor('promo');
+  else if(page==='home'){face=(face+1)%3;refresh()}
+  else pageTo('home');
+ };
+ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
+  const line=document.createElement('div');
+  for(const key of row){
+   const cap=document.createElement('button');
+   cap.textContent=key;
+   cap.onclick=()=>{if(page==='home')window.monitorKey?.(key)};
+   line.append(cap);
+  }
+  $('#lite-keys').append(line);
+ }
+ pc={
+  change(){window.monitorKey?.();refresh()},
+  reset(){face=0;refresh()},
+  light(){},
+  zoom(on,mode,done){
+   base.getAnimations().forEach(a=>a.cancel());
+   if(!base.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+   const r=glass.getBoundingClientRect(),b=base.getBoundingClientRect();
+   const target=Math.min(innerWidth*.93,innerHeight*1.18);
+   const cx=r.x+r.width/2,cy=r.y+r.height/2;
+   base.style.transformOrigin=(cx-b.x)+'px '+(cy-b.y)+'px';
+   const zoom='translate('+(innerWidth/2-cx)+'px,'+(innerHeight/2-cy)+'px) scale('+target/r.width+')';
+   const animation=base.animate([{transform:'none'},{transform:zoom}],{
+    duration:on?850:560,direction:on?'normal':'reverse',fill:'forwards',easing:'ease-in-out'
+   });
+   animation.onfinish=()=>{if(!on)animation.cancel();done()};
+  }
+ };
+ refresh();
  window.restoreMonitor?.();
 }
-try{pc=workstation($('#model'));$('#model').addEventListener('webglcontextlost',fallback)}
-catch(e){console.error(e);fallback()}
+try{
+ if(new URLSearchParams(location.search).get('mode')==='lite')fallback();
+ else{
+  pc=workstation($('#model'));
+  $('#model').addEventListener('webglcontextlost',fallback,{once:true});
+ }
+}catch(e){console.warn('3D unavailable, using lightweight view.',e);fallback()}
