@@ -204,34 +204,25 @@ box(mouse,.697,.271,1.064,.132,'#948774',0,.113,0,5);
 box(mouse,.716,.27,1.059,.13,cream,0,.173,0,6);
 for(let i of [-1,1])box(mouse,.31,.095,.395,.044,'#d4cbb8',i*.164,.276,-.253);
 box(mouse,.027,.02,.35,.01,coffee,0,.314,-.254);
-// A fluted ceramic pot, stems, and individually folded leaves.
-const plant=group(world,2.91,0,-.89);
-plant.name='plant';
-shade(plant,0,.016,0,2.49,2.18,.37,false,.44);
-shade(plant,0,.013,0,1.46,1.42,.55,false,.29);
-cylinder(plant,.68,.49,1.03,'#cf4920',0,.573,0,60);
-cylinder(plant,.695,.695,.14,'#ec632f',0,1.068,0,64);
-cylinder(plant,.527,.48,.11,'#aa4122',0,.081,0);
-cylinder(plant,.623,.623,.027,'#3b2b1d',0,1.142,0);
-for(let i=0;i<36;i++){
- const a=i/36*TAU;
- tube(plant,[[.5*Math.cos(a),.13,.5*Math.sin(a)],[.651*Math.cos(a),1,.651*Math.sin(a)]],.018,'#e5743a');
-}
-let leafTones=['#598830','#86a939','#427132','#79992c','#365a27','#a4bc3a'];
-for(let i=0;i<21;i++){
- const a=i*2.4,sz=i/21;
- const length=.41+sz*.78, height=2.2-1.73*sz+rand()*.36;
- const origin=group(plant,0,1.12,0);origin.rotation.y=a;
- const g=new T.PlaneGeometry(1,1,6,16),p=g.attributes.position;
- for(let k=0;k<p.count;k++){
-  const t=.5-p.getY(k),v=p.getX(k)*2;
-  const width=Math.pow(Math.max(0,Math.sin(t*Math.PI)),.78)*(.26+sz*.134);
-  p.setXYZ(k,t*length+.09,height*t+.47*Math.sin(t*Math.PI)-.15*Math.pow(t,6)+Math.abs(v)*width*.36,width*v);
- }
- g.computeVertexNormals();
- const lmat=material(leafTones[i%6]);lmat.side=T.DoubleSide;
- mesh(origin,g,lmat); 
-}
+const lamp=group(world,2.9,0,-.8);
+lamp.name='lamp';
+shade(lamp,0,.013,0,2.15,1.9,.45,false,.31);
+const lampPaint='#d45225';
+cylinder(lamp,.56,.63,.12,'#705542',0,.085,0,48);
+cylinder(lamp,.51,.56,.125,lampPaint,0,.181,0,48);
+cylinder(lamp,.15,.19,.38,'#9b4626',0,.346,0,36);
+tube(lamp,[[0,.40,0],[.09,1.05,-.05],[.45,2.32,-.17],[.57,3.38,-.16],[.27,3.74,.06],[.01,3.74,.15]],.061,lampPaint);
+const head=group(lamp,-.02,3.66,.25);
+head.rotation.z=-.34;
+head.rotation.x=-.24;
+cylinder(head,.285,.62,.56,lampPaint,0,-.21,0,56);
+cylinder(head,.623,.625,.065,'#aa4425',0,-.501,0,56);
+const lampLens=new T.MeshStandardMaterial({color:'#fff1d2',emissive:'#ffb76d',emissiveIntensity:0,roughness:.65});
+cylinder(head,.564,.57,.036,lampLens,0,-.543,0,56);
+cylinder(head,.117,.154,.14,'#923c20',0,.12,0,32);
+box(lamp,.16,.073,.19,.022,'#f8ddba',0,.26,.38);
+const lampLight=place(world,new T.PointLight('#ffc080',0,8,2),2.71,3.07,-.32);
+tube(world,[[2.9,.11,-1.34],[3.32,.042,-1.94],[2.65,.042,-2.61],[1.84,.041,-2.4]],.027,cable);
 // Project cartridges: labelled on both the loose stack and the inserted disk.
 const colors=['#ff5721','#2755b3','#20846d','#f2aa25'];
 function floppy(root,index,x,y,z,rot){
@@ -259,6 +250,7 @@ disks.forEach(g=>g.visible=false);
 let view='home',current=0,mode=0,night=false,animStart=-10000,press=-1,pressTime=0;
 let tilt=.015,turn=-.399,targetTurn=turn,targetTilt=tilt,hoverX=0,hoverY=0,drag=null;
 let activeDisk=-1;
+let zoom=0, zoomTarget=0;
 const low=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const c=display;
 function crtText(text,y,size,color){
@@ -341,6 +333,8 @@ function screenPaint(t){
 let dirty=true,screenDirty=true,lastBlink=false,scheduled=0,blinkTimer;
 function draw(t){
  scheduled=0;
+ const zoomMoving=Math.abs(zoomTarget-zoom)>.002;
+ zoom=low?zoomTarget:zoom+(zoomTarget-zoom)*.12;
  const diff=targetTurn+hoverX*.055-turn,vertical=targetTilt+hoverY*.025-tilt;
  const moving=Math.abs(diff)+Math.abs(vertical)>.0005;
  const delta=t-animStart;
@@ -376,11 +370,19 @@ function draw(t){
  const focus=1.575-.42*steep;
  const dist=Math.max(17.25+side*.87+steep*2.9,(21.75+side*2.9)/camera.aspect);
  camera.position.set(0,focus+Math.sin(camAngle)*dist,Math.cos(camAngle)*dist);
- camera.lookAt(0,focus,0);
+ const aim=vec(0,focus,0);
+ if(zoom>.001){
+  world.updateWorldMatrix(true,true);
+  const screenPosition=monitor.getWorldPosition(vec(0,0,0));
+  const approach=screenPosition.clone().add(vec(0,.04,Math.max(3.9,5.4/camera.aspect)));
+  camera.position.lerp(approach,zoom);
+  aim.lerp(screenPosition,zoom);
+ }
+ camera.lookAt(aim);
  if(moving||diskMoving||press>=0)renderer.shadowMap.needsUpdate=true;
  if(dirty||moving||updateScreen||press>=0)renderer.render(scene,camera);
  dirty=false;
- if(moving||diskMoving||press>=0){dirty=true;scheduled=requestAnimationFrame(draw)}
+ if(moving||diskMoving||press>=0||zoomMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
  else if(!low&&view==='home'&&mode===0)blinkTimer=setTimeout(invalidate,Math.max(25,(blink?153:4801)-t%4800));
 }
 function invalidate(){
@@ -407,6 +409,8 @@ function light(on){
  fill.intensity=on?.28:.36;
  rim.intensity=on?2.45:1.34;rim.color.set(on?'#ff8148':'#fff5dc');
  glow.intensity=on?3.1:0;
+ lampLight.intensity=on?13:0;
+ lampLens.emissiveIntensity=on?1.1:0;
  screenDirty=true;invalidate()
 }
 const ray=new T.Raycaster();
@@ -425,13 +429,16 @@ function pick(e){
 }
 function click(e){
  const [name,obj]=pick(e);
- if(name==='plant'){document.getElementById('lightKey').click();return}
+ if(name==='lamp'){document.getElementById('lightKey').click();return}
  if(name==='keys'){
   if(press>=0)keycaps[press].position.y=.258;
   press=keycaps.indexOf(obj);pressTime=performance.now();
+  window.openMonitor?.('game');
+  return;
  }
- if(name==='screen'||name==='keys'){
+ if(name==='screen'){
   if(view==='home'){mode=(mode+1)%3;screenDirty=true;invalidate()}
+  else if(view==='projects'&&current===1)window.openMonitor?.('flow');
   else if(view==='projects')window.projectNext();
   else window.pageTo('home')
  }else if(name==='eject'||name==='mouse'||name?.startsWith('disk')){
@@ -439,7 +446,7 @@ function click(e){
  }
  if(name)window.tickSound()
 }
-const titles={screen:'Нажми на экран',keys:'Нажми на клавишу',plant:'Сменить освещение',mouse:'Открыть проекты',eject:'Сменить дискету'};
+const titles={screen:'Нажми на экран',keys:'Открыть мини-игру',lamp:'Сменить освещение',mouse:'Открыть проекты',eject:'Сменить дискету'};
 let hoverFrame;
 function targetHint(e){
  if(hoverFrame)return;
@@ -490,5 +497,10 @@ canvas.onkeydown=e=>{
 };
 new ResizeObserver(resize).observe(canvas);
 document.addEventListener('visibilitychange',invalidate);resize();
-return {change,reset,light};
+return {change,reset,light,zoom(on){
+ zoomTarget=on?1:0;
+ if(on){targetTurn=0;targetTilt=-.19;hoverX=hoverY=0}
+ else reset();
+ invalidate();
+}};
 }

@@ -6,6 +6,7 @@
 <meta name="description" content="Личный компьютер Максима Миндавлетова. Go, Java, опыт и проекты.">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <script defer src="three.min.js"></script><script defer src="scene.js"></script><script defer src="app.js"></script>
+<script defer src="extras.js"></script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -31,21 +32,21 @@
 <section id="home">
 <div class="over"><span class="prompt">&gt;_</span> Backend developer</div>
 <h1>Maxim<span class="spark" aria-hidden="true">✳</span><br>Mindavletov</h1>
-<p>Пишу на <strong>Go</strong> и <strong>Java</strong>. В <strong>2ГИС</strong> работаю с&nbsp;высоконагруженными приложениями.</p>
+<p>Бэкенд-разработчик на <strong>Go</strong> и <strong>Java</strong>. В команде рекламы <strong>2ГИС</strong> работаю над высоконагруженными микросервисами.</p>
 <div class="actions"><button class="key orange" data-view="projects"><svg><use href="#folder"/></svg>Мои проекты</button><button class="key" data-view="skills"><svg><use href="#code"/></svg>Опыт и стек</button></div>
 </section>
 <section hidden id="projects">
 <div class="over"><span class="prompt">&gt;_</span> Проекты</div>
 <div class="disks" aria-label="Выбор проекта"></div>
 <div id="project" aria-live="polite"></div>
-<div class="actions"><a class="key orange" id="repo" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>Код на GitHub</a><button class="key" id="next">Следующий</button></div>
+<div class="actions"><a class="key orange" id="repo" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>Код на GitHub</a><button class="key" id="next">Следующий</button><button class="key" id="architecture" hidden>Как устроен</button></div>
 </section>
 <section hidden id="skills">
 <div class="over"><span class="prompt">&gt;_</span> Обо мне</div>
 <h2>Опыт и стек</h2>
 <div class="tabs"><button class="tab" aria-pressed="true" data-tab="jobs">Карьера</button><button class="tab" data-tab="stack">Технологии</button></div>
 <div id="jobs">
-<article><time>Март 2025 — сейчас</time><h3>2ГИС</h3><p>Бэкенд-разработчик. Начинал с Java, затем перешёл на Go.</p></article>
+<article><time>Март 2025 — сейчас</time><h3>2ГИС · команда рекламы</h3><p>Разрабатываю бэкенд рекламной платформы. Работаю с высоконагруженными микросервисами, которые обрабатывают запросы и обмениваются событиями. Начинал как Java-разработчик, затем перешёл на Go.</p></article>
 <article><time>2022 — 2024</time><h3>Университет</h3><p>Системный администратор</p></article></div>
 <div id="stack" hidden><dl><dt>Языки</dt><dd>Go, Java</dd><dt>Данные</dt><dd>PostgreSQL, MySQL, Redis</dd><dt>Брокеры</dt><dd>Kafka, RabbitMQ</dd><dt>Мониторинг</dt><dd>ELK Stack, Grafana, Prometheus</dd><dt>Тестирование</dt><dd>Postman, DevTools, Swagger</dd><dt>Инфраструктура</dt><dd>GitLab, Docker, Docker Compose, Kubernetes</dd><dt>Команда</dt><dd>Jira, Confluence, Redmine, Mattermost</dd></dl></div>
 <button class="key" data-view="home">К профилю</button>
@@ -54,10 +55,28 @@
 <p>В Telegram я <strong>@continuzzz</strong>, на GitHub — <strong>Lodusz</strong>.</p>
 <div class="actions"><a class="key orange" href="https://t.me/continuzzz" target="_blank" rel="noopener"><svg><use href="#tg"/></svg>Написать</a><button id="copy" class="key">Скопировать ник</button></div></section>
 </div>
-<div class="stage" id="stage"><div id="fallback" hidden><img alt="Ретрокомпьютер"></div><canvas id="model" tabindex="0" aria-label="3D-компьютер. Перетащи мышью или поверни стрелками. Нажми Enter для смены изображения на экране."></canvas></div>
+<div class="stage" id="stage"><div id="fallback" hidden><img alt="Ретрокомпьютер"></div><canvas id="model" tabindex="0" aria-label="3D-компьютер. Перетащи мышью или поверни стрелками. Нажми Enter для смены изображения на экране."></canvas><button id="arcade" class="arcade-key" title="Открыть мини-игру"><kbd>F2</kbd><span>Играть</span></button></div>
 </main>
 <footer><div><a href="https://github.com/Lodusz" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>GitHub</a><a href="https://t.me/continuzzz" target="_blank" rel="noopener"><svg><use href="#tg"/></svg>Telegram</a></div>
 <div class="hint"><svg><use href="#turn"/></svg><span>Потяни, чтобы повернуть</span><button id="reset" title="Вернуть ракурс" aria-label="Вернуть ракурс">Сбросить</button></div>
 </footer></div>
+<dialog id="console" aria-labelledby="console-title"><div class="console-body">
+<header class="console-head"><h2 id="console-title"></h2><button class="console-close" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button></header>
+<div id="runner">
+<canvas id="run-screen" width="480" height="240" aria-label="Тритон перепрыгивает преграды по дороге к маяку"></canvas>
+<div class="console-controls"><span id="run-status" role="status">Перепрыгни преграды и добеги до маяка.</span><button id="jump" class="console-button">Начать</button></div>
+</div>
+<div id="flow" hidden>
+<div class="network" role="group" aria-label="Упрощённая схема Evo Messenger">
+<button type="button" class="node" data-node="client"><strong>Клиент</strong><small>WebSocket</small></button>
+<button type="button" class="node" data-node="chat"><strong>Chat service</strong><small>Go · Gin</small></button>
+<button type="button" class="node" data-node="broker"><strong>Kafka</strong><small>События</small></button>
+<button type="button" class="node" data-node="auth"><strong>Auth service</strong><small>Авторизация</small></button>
+<button type="button" class="node" data-node="store"><strong>PostgreSQL</strong><small>Данные</small></button>
+</div>
+<p id="flow-status" aria-live="polite">Evo Messenger · упрощённая схема. Выбери узел или отправь тестовое сообщение.</p>
+<button id="send-packet" class="console-button">Отправить сообщение</button>
+</div>
+</div></dialog>
 </body></html>
 

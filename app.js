@@ -20,6 +20,7 @@ function projectAt(i){
  const [name,repo,info,tech]=projects[current];
  $('#project').innerHTML='<h2>'+name+'</h2><p>'+info+'</p><div class="tech">'+tech+'</div>';
  $('#repo').href='https://github.com/Lodusz/'+repo;
+ $('#architecture').hidden=repo!=='evo-messenger';
  all('.disk').forEach((el,j)=>el.setAttribute('aria-pressed',j===i));
  pc?.change('projects',current)
 }
@@ -59,7 +60,7 @@ document.addEventListener('click',async e=>{
  }
  tickSound()
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')pageTo('home')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#console').open&&!document.body.classList.contains('entering'))pageTo('home')});
 function fallback(){
  $('#model').hidden=true;$('#fallback').hidden=false;$('.hint').hidden=true;
  $('#fallback img').src='pc.png';
