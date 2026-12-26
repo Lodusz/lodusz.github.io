@@ -107,7 +107,8 @@ function exitComplete(){
  const previousButton=returnFocus?.matches?.('.disk');
  const target=previousButton?all('.disk')[current]:returnFocus;
  target?.focus({preventScroll:true});
- if(previousButton)target.scrollIntoView({block:'nearest'});
+ active=-1;
+ measure();
 }
 function exitMonitor(restoreHistory=true){
  if(!['entering','inside'].includes(phase))return;
@@ -129,7 +130,10 @@ window.openMonitor=(mode,remember=true)=>{
  if(phase!=='outside')return;
  phase='entering';modeInside=mode;typed='';
  session=new AbortController();
- if(remember&&mode==='promo')history.pushState({monitor:true},'','#projects/'+projects[current][1]);
+ if(remember&&mode==='promo'){
+  history.replaceState(null,'','#'+page);
+  history.pushState({monitor:true},'','#projects/'+projects[current][1]);
+ }
  returnFocus=document.activeElement;
  lockPage(true);
  document.body.classList.add('using-crt','at-screen');

@@ -28,6 +28,7 @@ function shape(w,h,d,r,n=3){
  r=Math.min(w/2-.00001,h/2-.00001,d/2-.00001,r);
  const id=[w,h,d,r,n].join('/');
  if(geos.has(id))return geos.get(id);
+ if(r<.033)n=1;
  const k=r>0?2*n+1:1;
  const g=new T.BoxGeometry(w,h,d,k,k,k);
  if(r>0){
@@ -139,21 +140,26 @@ box(pc,1.79,.154,.064,.03,'#403932',.705,.905,1.662);
 box(pc,1.71,.091,.063,.029,'#11100f',.705,.923,1.673);
 box(pc,.29,.118,.053,.022,trim,1.435,.623,1.648);
 const eject=box(pc,.257,.088,.09,.024,accentKey,1.435,.625,1.681);eject.name='eject';
-for(let j=0;j<10;j++)box(pc,.045,.30,.03,.014,'#504c41',-1.534+j*.092,.568,1.64);
+// The static vent slats share geometry and each bank takes a single draw.
+function vents(count,dimensions,color,x,y,z,dx,dy,dz){
+ const bank=new T.InstancedMesh(shape(...dimensions,1),material(color),count);
+ const matrix=new T.Matrix4();
+ for(let i=0;i<count;i++)bank.setMatrixAt(i,matrix.makeTranslation(x+i*dx,y+i*dy,z+i*dz));
+ bank.receiveShadow=true;
+ pc.add(bank);
+}
+vents(10,[.045,.30,.03,.014],'#504c41',-1.534,.568,1.64,.092,0,0);
 decal(pc,-1.099,1.007,1.645,.972,.294,(c,w,h)=>{
  c.fillStyle='#506e57';for(let i=0;i<3;i++){c.beginPath();c.moveTo(i*42,121);c.lineTo(i*42+44,27);c.lineTo(i*42+75,27);c.lineTo(i*42+31,121);c.fill()}
  c.font='900 62px Arial';c.fillStyle='#302a28';c.fillText('LO-DZ',188,96);
 });
-for(let i=0;i<11;i++){
- const z=-1.145+i*.123;
- box(pc,.018,.812,.068,.009,'#73695a',1.868,3.53,z,1);
- box(pc,.02,.755,.035,.01,'#332f27',1.869,3.549,z-.013,1);
- box(pc,.66,.018,.065,.008,'#584e43',1.131,4.26,z,1);
-}
-for(let i=0;i<12;i++)box(pc,.018,.36,.065,.008,'#52483b',1.869,.723,-1.18+i*.122,1);
+vents(11,[.018,.812,.068,.009],'#73695a',1.868,3.53,-1.145,0,0,.123);
+vents(11,[.02,.755,.035,.01],'#332f27',1.869,3.549,-1.158,0,0,.123);
+vents(11,[.66,.018,.065,.008],'#584e43',1.131,4.26,-1.145,0,0,.123);
+vents(12,[.018,.36,.065,.008],'#52483b',1.869,.723,-1.18,0,0,.122);
 for(let y of [.5,3.92])for(let x of [-1.52,1.52]){const screw=cylinder(pc,.064,.065,.03,coffee,x,y,-1.527,16);screw.rotation.x=Math.PI/2}
 box(pc,2.4,1,.04,.019,edge,0,1.07,-1.531);
-for(let i=0;i<8;i++)box(pc,1.9,.055,.04,.018,coffee,0,1.4-i*.105,-1.56);
+vents(8,[1.9,.055,.04,.018],coffee,0,1.4,-1.56,0,-.105,0);
 decal(pc,1.873,1.36,.293,.828,.335,(c,w,h)=>{
  c.fillStyle='#efebdc';c.fillRect(0,0,w,h);c.fillStyle='#24241f';
  for(let i=16;i<490;i+=4+rand()*12)c.fillRect(i,20,2+rand()*5,95);
@@ -273,14 +279,14 @@ const stack=group(world,-2.82,.051,.985);
 shade(stack,0,-.042,0,2.59,2.39,.27,false,.34);
 // Drive travel is reversible. Only one disk can occupy the slot at a time.
 const disks=colors.map((_,i)=>floppy(pc,i,0,0,0,0));
-let drive=-1,travel=0,previousTime=0,read=0;
+let requested=-1,drive=-1,travel=0,previousTime=0,read=0;
 const readMs=420;
 const easeBetween=(value,start,end)=>{
  const t=Math.max(0,Math.min(1,(value-start)/(end-start)));
  return t*t*(3-2*t);
 };
 function positionDisks(dt){
- const requested=view==='projects'?current:-1;
+ // Scrolling only changes the display. A click explicitly mounts a disk.
  if(low){
   drive=requested;
   travel=read=drive<0?0:1;
@@ -319,7 +325,7 @@ function positionDisks(dt){
   const angle=[-.06,-.25,.08,-.16][i];
   if(i===drive){
    disk.position.set(x+(.705-x)*across,y+(.923-y)*lift+.21*Math.sin(Math.PI*across),
-     z+(2.84-z)*forward-1.10*insert);
+     z+(2.84-z)*forward-1.74*insert);
    disk.rotation.set(-.115*Math.sin(Math.PI*across),angle*(1-lift),0);
   }else{
    const above=i<drive;
@@ -340,13 +346,85 @@ const c=display;
 function crtText(text,y,size,color){
  c.font='bold '+size+'px "Courier New",monospace';c.textAlign='center';c.fillStyle=color;c.fillText(text,384,y)
 }
-let previewIndex=null;
+let skillsTab='jobs',previewIndex=null;
 function preview(index){
  if(zoomed||previewIndex===index)return;
  previewIndex=index;
  screenDirty=true;invalidate();
 }
+// Miniature programs on the CRT. All coordinates are in the glass's 768×576 texture.
+function scope(t,phase){
+ c.lineWidth=4;
+ const power=Math.sin(phase*Math.PI);
+ for(let band=0;band<7;band++){
+  c.beginPath();
+  c.strokeStyle=band===3?'#edfff1':'rgba(145,222,174,'+(.78-.17*Math.abs(band-3))+')';
+  for(let x=50;x<720;x+=4){
+   const u=(x-50)/670,v=u-.5,env=Math.exp(-14*v*v);
+   const carrier=Math.sin(24*u+phase*12+band*.18+t*.0015);
+   const ripple=Math.cos(7*u+band*.33+phase*6);
+   c.lineTo(x,288+env*power*(145*carrier*ripple+18*(band-3)));
+  }
+  c.stroke();
+ }
+}
+function career(t){
+ // A schematic street map with a signal travelling to the office.
+ c.save();c.shadowBlur=0;
+ c.translate(385,275);c.rotate(-.27);
+ c.fillStyle='#192e26';c.fillRect(-540,-440,1080,880);
+ c.strokeStyle='#395345';c.lineWidth=6;
+ c.beginPath();
+ for(let i=-6;i<=6;i++){
+  c.moveTo(i*92,-450);c.lineTo(i*92,450);
+  c.moveTo(-550,i*80);c.lineTo(550,i*80);
+ }
+ c.stroke();
+ c.beginPath();c.moveTo(-575,220);c.bezierCurveTo(-150,-285,45,380,590,-158);
+ c.strokeStyle='#315b50';c.lineWidth=48;c.stroke();
+ c.strokeStyle='#6d9378';c.lineWidth=11;
+ c.beginPath();c.moveTo(-540,-260);c.lineTo(-92,80);c.lineTo(185,80);c.lineTo(490,-360);c.stroke();
+ c.restore();
+ const route=[[12,422],[157,422],[157,325],[326,325],[326,188],[487,188]];
+ c.beginPath();for(const [x,y] of route)c.lineTo(x,y);
+ c.lineJoin='round';c.lineWidth=9;c.strokeStyle='#a5e8bf';c.stroke();
+ c.setLineDash([12,36]);c.lineDashOffset=-t*.058;c.strokeStyle='#fffbea';c.stroke();c.setLineDash([]);
+ const bounce=Math.sin(t*.003)*7;
+ c.fillStyle='#cdffce';c.beginPath();c.arc(487,124+bounce,48,Math.PI*.78,Math.PI*2.22);
+ c.lineTo(487,194+bounce);c.fill();
+ c.fillStyle='#142d20';c.beginPath();c.arc(487,124+bounce,20,0,TAU);c.fill();
+ c.fillStyle='#10231e';c.fillRect(357,338,326,144);
+ c.font='bold 80px monospace';c.textAlign='center';c.fillStyle='#efffea';c.fillText('2ГИС',520,411);
+ c.font='bold 31px monospace';c.fillStyle='#a5e8bf';c.fillText('BACKEND DEV',520,455);
+}
+function toolsScreen(t,pixel){
+ const phosphor='#c6f6cc',dark='#12271f';
+ // Pixel wordmark and a steaming cup drawn on the same baseline.
+ const glyphs=['01111001110','11000011011','10000010001','10011010001','11001011011','01111001110'];
+ for(let i=0;i<glyphs.length;i++){
+  for(let j=0;j<glyphs[i].length;j++)if(glyphs[i][j]==='1')pixel(103+j*18,149+i*18,18,18,phosphor);
+  if(i<3)pixel(78-i*15,166+i*21,34+9*i,8,phosphor);
+ }
+ c.shadowBlur=0;
+ pixel(462,192,132,66,phosphor);pixel(474,258,108,11,phosphor);
+ pixel(585,199,46,43,phosphor);pixel(594,209,25,23,dark);
+ pixel(449,278,162,9,phosphor);pixel(471,202,113,9,dark);
+ for(let i=0;i<3;i++)for(let y=0;y<10;y++){
+  const x=493+i*32+Math.round(1.35*Math.sin(y*.62+t*.003+i))*7;
+  pixel(x,171-y*8,9,8,'rgba(188,241,199,'+(1-y*.08)+')');
+ }
+ c.font='bold 40px monospace';c.textAlign='center';c.fillStyle=phosphor;
+ c.fillText('GO',202,337);c.fillText('JAVA',534,337);
+ c.strokeStyle='#6b9f82';c.lineWidth=3;
+ c.beginPath();c.moveTo(202,356);c.lineTo(202,392);c.lineTo(534,392);c.lineTo(534,356);c.stroke();
+ const phase=t%3200/3200;
+ pixel(197+Math.round(phase*332),386,13,13,'#fff');
+ crtText('POSTGRESQL / KAFKA / K8S',466,38,'#afdbbe');
+}
 function screenPaint(t){
+ if(low)t=2200;
+ const pulse=Math.sin(t*.003);
+
  const showing=previewIndex!==null;
  const cyan='#c4f4d0',mint='#a5e8bf',violet='#c7c7a6';
  const green=c.createRadialGradient(400,220,16,384,294,467);
@@ -355,7 +433,16 @@ function screenPaint(t){
  const pixel=(x,y,w,h,tone)=>{c.fillStyle=tone;c.fillRect(x,y,w,h)};
  c.save();
  c.shadowColor='#72cb94';c.shadowBlur=15;
- if(zoomTarget&&loading==='game'&&zoom>.38){
+ // Close the image vertically into a trace, then open the next display from it.
+ const trace=zoomed?0:easeBetween(Math.min(scanPhase,1-scanPhase),0,.22);
+ c.save();
+ if(trace>0){
+  c.translate(0,288*trace);
+  c.scale(1,1-trace);
+ }
+ if(trace===1){
+  // The trace fills the glass.
+ }else if(zoomTarget&&loading==='game'&&zoom>.38){
   c.shadowColor='#8aaa8e';
   const accent='#c0d8c6';
   for(let i=0;i<8;i++){
@@ -368,7 +455,7 @@ function screenPaint(t){
   for(let i=0;i<24;i++)pixel(192+i*16,355,12,17,i<24*(zoom-.38)/.62?accent:'#305452');
  }else if(!showing&&view==='home'&&mode===0){
   const closed=!low&&t%4800<152;
-  const dx=hoverX*23,dy=hoverY*17;
+  const dx=hoverX*23+(low?0:Math.round(Math.sin(t*.00124)*1.6)*4),dy=hoverY*17+(low?0:Math.round(pulse*1.65)*3);
   const faceColor=night?cyan:'#fffdf2';
   c.shadowColor=night?'#72cb94':'#fff8e26b';
   c.translate(dx,dy);
@@ -387,7 +474,7 @@ function screenPaint(t){
   c.shadowBlur=0;const g=c.createLinearGradient(0,0,0,460);
   g.addColorStop(0,'#084ace');g.addColorStop(1,'#79d5f8');c.fillStyle=g;c.fillRect(0,0,768,576);
   for(let [x,y,k] of [[74,116,1.3],[520,76,.85],[340,246,.52],[604,194,.69]]){
-   c.save();c.translate(x,y);c.scale(k,k);
+   c.save();c.translate((x+t*.014*k)%1050-110,y);c.scale(k,k);
    for(let j=0;j<13;j++){const h=22+Math.round(4*Math.sin(j/12*Math.PI)**2+.95*Math.sin(j*1.65))*14;pixel(j*19,110-h,20,h,'#fffbef');pixel(j*19,98,20,13,'#c4ddfe')}
    c.restore()
   }
@@ -401,8 +488,8 @@ function screenPaint(t){
   crtText('MAXIM OS',155,64,cyan);crtText('SYSTEM READY',278,45,mint);
   crtText('> HELLO, WORLD_',413,56,cyan)
  }else if(showing||view==='projects'){
-  if(!showing&&(drive!==current||travel<1)){
-   const ejecting=drive!==current, tone=ejecting?violet:cyan;
+  if(!showing&&requested>=0&&(drive!==requested||travel<1)){
+   const ejecting=drive!==requested, tone=ejecting?violet:cyan;
    const y=122+Math.round((1-travel)*56);
    c.shadowBlur=8;
    pixel(298,y,172,156,tone);
@@ -411,7 +498,7 @@ function screenPaint(t){
    pixel(321,y+80,126,69,'#103433');
    crtText('0'+(drive+1),y+134,47,tone);
    crtText(ejecting?'EJECT':'INSERT',433,52,tone);
-  }else if(!showing&&read<1){
+  }else if(!showing&&requested>=0&&read<1){
    crtText('READING 0'+(current+1),256,55,mint);
    for(let i=0;i<20;i++)pixel(144+24*i,318,19,36,i<20*read?cyan:'#387767');
   }else{
@@ -419,25 +506,31 @@ function screenPaint(t){
    c.shadowBlur=7;crtText('A:/PROJECTS/0'+(item+1),108,37,'#b8e3c9');
    if(item===0){
     c.shadowColor='#74a47e';crtText('25:00',347,169,'#e5f1dc');
-    for(let i=0;i<37;i++)pixel(126+14*i,399,6,i%4?12:26,'#a9c5a5');
+    for(let i=0;i<37;i++){
+     const a=Math.max(0,1-Math.abs(i-t%3700/100)/4);
+     pixel(126+14*i,399-14*a,6,(i%4?12:26)+14*a,a>.1?cyan:'#789483');
+    }
    }else if(item===1){
-    for(let j=0;j<2;j++){let x=j?319:150,y=j?300:166;
+    for(let j=0;j<2;j++){let x=j?319:150,y=(j?300:166)+(j?-1:1)*pulse*6;
      pixel(x,y,290,107,j?mint:cyan);pixel(x+(j?228:27),y+105,31,21,j?mint:cyan);
-     for(let i=0;i<3;i++)pixel(x+78+i*54,y+41,25,25,'#143332')
+     for(let i=0;i<3;i++)pixel(x+78+i*54,y+41-15*Math.max(0,Math.sin(t*.007-i*1.4+j*Math.PI)),25,25,'#143332')
     }
    }else if(item===2){
-    for(let j=0;j<3;j++){pixel(211,165+j*89,349,69,cyan);pixel(236,186+j*89,30,25,'#18443a');pixel(369,186+j*89,155,25,'#18443a')}
+    for(let j=0;j<3;j++){pixel(211,165+j*89,349,69,cyan);pixel(236,186+j*89,30,25,'#18443a');pixel(369,186+j*89,85+65*Math.sin(t*.002+j),25,'#18443a')}
    }else{
-    pixel(241,201,286,154,mint);pixel(369,147,30,65,mint);pixel(349,142,70,30,mint);pixel(291,242,40,52,'#13342b');pixel(437,242,40,52,'#13342b');pixel(336,318,96,11,'#13342b');pixel(208,238,24,76,cyan);pixel(536,238,24,76,cyan)
+    pixel(241,201,286,154,mint);pixel(369,147,30,65,mint);pixel(349,142,70,30,mint);pixel(291,242,40,t%3500<170?9:52,'#13342b');pixel(437,242,40,t%3500<170?9:52,'#13342b');pixel(336,318,96,11,'#13342b');pixel(208,238,24,76,cyan);pixel(536,238,24,76,cyan)
    }
    crtText(['TAKT.EXE','EVO MESSENGER','MINI CLOUD','TASK BOT'][item],505,49,cyan)
   }
  }else if(view==='skills'){
-  crtText('> WHOAMI',135,49,cyan);crtText('GO + JAVA',305,104,mint);crtText('BACKEND @ 2GIS',431,49,cyan)
+  if(skillsTab==='stack')toolsScreen(t,pixel);
+  else career(t);
  }else{
   c.shadowBlur=0;
   c.drawImage(contactDisplay.canvas,0,0)
  }
+ c.restore();
+ if(trace>0){c.shadowBlur=6;c.globalAlpha=trace;scope(t,scanPhase)}
  c.restore();
  const dark=c.createRadialGradient(384,297,153,384,294,467);dark.addColorStop(0,'#00000000');dark.addColorStop(.85,'#00040b33');dark.addColorStop(1,'#00040bbb');c.fillStyle=dark;c.fillRect(0,0,768,576);
  for(let y=1;y<576;y+=5)pixel(0,y,768,2,'rgba(4,17,22,.20)');
@@ -446,13 +539,17 @@ function screenPaint(t){
  c.fillStyle=shine;c.beginPath();c.moveTo(12,285);c.quadraticCurveTo(8,19,65,21);c.quadraticCurveTo(387,-13,769,40);c.lineTo(769,119);c.quadraticCurveTo(284,146,12,285);c.fill();
  screenTex.needsUpdate=true;
 }
-let dirty=true,screenDirty=true,lastBlink=false,scheduled=0,blinkTimer;
-let lastAngle=0;
-function rotate(value){
- const delta=value*Math.PI/180-.399-targetTurn;
- targetTurn+=Math.atan2(Math.sin(delta),Math.cos(delta));
- hoverX=0;
- invalidate();
+let dirty=true,screenDirty=true,scheduled=0,blinkTimer;
+let yaw=-.399,pitch=.015,arc=0,scanPhase=0,lastPaint=-Infinity;
+function frame(nextYaw,nextPitch,rise,progress){
+ const nextPhase=easeBetween(progress,.26,.74);
+ if(yaw===nextYaw&&pitch===nextPitch&&arc===rise)return;
+ turn+=nextYaw-yaw;tilt+=nextPitch-pitch;
+ yaw=nextYaw;pitch=nextPitch;arc=rise;
+ if(nextPhase!==scanPhase)screenDirty=true;
+ scanPhase=nextPhase;
+ renderer.shadowMap.needsUpdate=true;
+ reset();
 }
 // The glass stays fixed until its image has dissolved into the real CRT.
 let intro=null;
@@ -476,29 +573,30 @@ function draw(t){
    camera.clearViewOffset();
   }else canvas.classList.add('in-flight');
  }
- const offset=targetTurn+.399;
- const angle=Math.round(Math.atan2(Math.sin(offset),Math.cos(offset))*180/Math.PI);
- if(angle!==lastAngle){window.displayAngle(angle);lastAngle=angle}
  scheduled=0;
  // Never resize the drawing buffer between frames. The browser would present
  // the transparent cleared buffer before the next requestAnimationFrame.
  const oldTravel=travel,oldRead=read;
+ const dt=Math.max(1,Math.min(35,t-previousTime));
  const diskMoving=positionDisks(previousTime?Math.max(0,t-previousTime):0);
  previousTime=t;
  // On an early launch, wait for the requested disk to reach the slot.
  if(zoomTarget&&loading==='promo'&&(drive!==current||travel<1||oldTravel<1))zoomStarted=t;
- if(zoomed)canvas.classList.add('in-flight');
+ if(zoomed&&!canvas.classList.contains('in-flight'))canvas.classList.add('in-flight');
  syncSize();
  const zoomTime=low?1:Math.min(1,Math.max(0,(t-zoomStarted)/(zoomTarget?1380:920)));
  const zoomMoving=zoomFrom!==zoomTarget&&zoomTime<1;
  const smooth=zoomTime*zoomTime*(3-2*zoomTime);
  zoom=zoomFrom+(zoomTarget-zoomFrom)*smooth;
  const switchMoving=Math.abs(switchTarget-switchAngle)>.002;
- switchAngle=switchMoving&&!low?switchAngle+(switchTarget-switchAngle)*.24:switchTarget;
+ switchAngle=switchMoving&&!low?switchAngle+(switchTarget-switchAngle)*(1-Math.exp(-dt/60)):switchTarget;
  switchPivot.rotation.x=switchAngle;
  const diff=targetTurn+hoverX*.055-turn,vertical=targetTilt+hoverY*.025-tilt;
  const moving=Math.abs(diff)+Math.abs(vertical)>.0005;
- if(moving){turn+=diff*(low?1:.155);tilt+=vertical*(low?1:.155)}
+ if(moving){
+  const follow=low?1:1-Math.exp(-dt/(drag?47:94));
+  turn+=diff*follow;tilt+=vertical*follow;
+ }
  const align=intro?1-intro.progress:Math.min(1,zoom*1.35);
  pivot.rotation.y=turn-Math.atan2(Math.sin(turn),Math.cos(turn))*align;
  if(press>=0){
@@ -513,10 +611,12 @@ function draw(t){
   else pushed.position.y=.276-.046*push;
   if(progress===1)pushed=null;
  }
- const blink=!low&&t%4800<152;
- const updateScreen=screenDirty||lastBlink!==blink||travel!==oldTravel||read!==oldRead||
-   (zoomed&&loading==='game');
- if(updateScreen){screenPaint(t);screenDirty=false;lastBlink=blink}
+ const animateGlass=!low&&!zoomed&&!intro&&view!=='contact'&&(mode!==2||view!=='home'||(scanPhase>0&&scanPhase<1));
+ const period=view==='home'&&mode===0?84:55;
+ const reading=view==='projects'&&previewIndex===null&&
+  (Math.round(travel*56)!==Math.round(oldTravel*56)||Math.ceil(read*20)!==Math.ceil(oldRead*20)||read===1&&oldRead<1||travel===1&&oldTravel<1);
+ const updateScreen=screenDirty||reading||(animateGlass&&t-lastPaint>=period)||(zoomed&&loading==='game');
+ if(updateScreen){screenPaint(t);screenDirty=false;lastPaint=t}
  // Extend the camera's viewport without changing the initial on-page framing.
  const stage=intro||zoomed?canvas.parentElement.getBoundingClientRect():null;
  if(zoomed){
@@ -529,7 +629,7 @@ function draw(t){
  const steep=Math.min(1,Math.max(0,tilt-.04)*2.1);
  const focus=1.575-.42*steep;
  const aspect=intro?stage.width/stage.height:camera.aspect;
- const dist=Math.max(17.25+side*.87+steep*2.9,(21.75+side*2.9)/aspect);
+ const dist=(1+.09*arc)*Math.max(17.25+side*.87+steep*2.9,(21.75+side*2.9)/aspect);
  camera.position.set(0,focus+Math.sin(camAngle)*dist,Math.cos(camAngle)*dist);
  const aim=vec(0,focus,0);
  // Extend the monitor vertically on narrow phones, keeping its centre in place.
@@ -582,7 +682,7 @@ function draw(t){
  endShot?.();
  dirty=false;
  if(intro||moving||diskMoving||press>=0||pushed||zoomMoving||switchMoving){dirty=true;scheduled=requestAnimationFrame(draw)}
- else if(!zoomed&&!low&&view==='home'&&mode===0)blinkTimer=setTimeout(invalidate,Math.max(25,(blink?153:4801)-t%4800));
+ else if(animateGlass)blinkTimer=setTimeout(invalidate,period);
 }
 function invalidate(){
  clearTimeout(blinkTimer);dirty=true;
@@ -599,13 +699,13 @@ function change(page,index){
  if(view==='projects'){
   // While the drive is out of frame, switch directly without replaying camera motion.
   if(zoomed&&zoom===1){drive=current;travel=read=1}
-  targetTurn=-.26;targetTilt=.04;
+  reset();
  }else{
   reset()
  }
  screenDirty=true;invalidate()
 }
-function reset(){targetTurn=-.399;targetTilt=.015;hoverX=hoverY=0;invalidate()}
+function reset(){targetTurn=yaw;targetTilt=pitch;hoverX=hoverY=0;invalidate()}
 function light(on){
  night=on;sky.intensity=on?.55:1.69;sky.color.set(on?'#a0bcb2':'#ffffff');
  keyLight.intensity=on?.7:2.18;keyLight.color.set(on?'#becdc2':'#ffffff');
@@ -634,7 +734,7 @@ function pick(e){
 }
 function screenAction(){
  if(view==='home'){mode=(mode+1)%3;screenDirty=true;invalidate()}
- else if(view==='projects')window.openMonitor?.('promo');
+ else if(view==='projects')window.selectDisk(current);
  else if(view==='contact')document.getElementById('telegram').click();
  else document.querySelector('.tab[aria-pressed=false]').click();
 }
@@ -655,6 +755,7 @@ function click(e){
   if(pushed===eject)eject.position.z=1.681;
   else if(pushed)pushed.position.y=.276;
   pushed=name==='eject'?eject:mouseButtons.includes(obj)?obj:mouseButtons[0];
+  if(name==='eject'){requested=-1;screenDirty=true;previousTime=performance.now()}
   pushedAt=performance.now();invalidate();
  }else if(name?.startsWith('disk')){
   window.selectDisk(Number(name.slice(4)));
@@ -714,7 +815,8 @@ canvas.onpointermove=e=>{
   updateHover(e);
   if(low||hoveredKey)return;
   hoverX=(e.clientX-b.left)/b.width*2-1;hoverY=(e.clientY-b.top)/b.height*2-1;
-  screenDirty=true;invalidate()
+  if(view==='home'&&mode===0)screenDirty=true;
+  invalidate()
  }
 };
 canvas.onpointerup=e=>{
@@ -723,6 +825,7 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=()=>drag=null;
 canvas.onpointerleave=()=>{clearHover();highlightKey(null);hoverX=hoverY=0;screenDirty=true;invalidate()};
+canvas.ondblclick=reset;
 canvas.onkeydown=e=>{
  if(['ArrowRight','ArrowLeft','Enter','Home'].includes(e.key))e.preventDefault();
  if(e.key==='ArrowRight')targetTurn+=.32;
@@ -735,7 +838,9 @@ new ResizeObserver(invalidate).observe(canvas);
 document.addEventListener('visibilitychange',invalidate);
 window.addEventListener('pageshow',invalidate);
 invalidate();
-return {change,reset,rotate,light,preview,pullBack,
+return {change,reset,frame,light,preview,pullBack,
+ mount(index){requested=index},
+ showSkills(tab){skillsTab=tab;screenDirty=true;invalidate()},
  redrawContact(){screenDirty=true;invalidate()},
  zoom(on,mode,done){
  zoomFrom=zoom;
