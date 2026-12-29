@@ -65,7 +65,6 @@ function setView(index){
 let scrollFrame=0,position=0,lastTime=0,lastScroll=0;
 let printPosition=0;
 function measure(){
- fitTitles();
  const distance=Math.max(1,document.documentElement.scrollHeight-innerHeight);
  const old=stops.at(-1);
  stops=views.map((_,k)=>distance*k/(views.length-1));
@@ -90,18 +89,19 @@ function compose(immediate=false,now=performance.now()){
  const i=Math.min(Math.floor(position),views.length-2);
  const fraction=position-i;
  const next=i+(fraction>=.5?1:0);
- const t=reduceMotion.matches?next-i:ease((fraction-.235)/.53);
+ const t=reduceMotion.matches?next-i:ease((fraction-.20)/.60);
  const mix=nums=>nums[i]+(nums[i+1]-nums[i])*t;
  const arc=Math.sin(Math.PI*t);
  const x=compact.matches?50:mix([62,28,68,50]);
  stage.style.setProperty('--cx',x+'vw');
- stage.style.setProperty('--drop',(compact.matches?0:arc*5.2)+'svh');
+ stage.style.setProperty('--drop',(compact.matches?0:arc*1.6)+'svh');
  wash.style.transform='translate3d(0,'+(104*(1-mix([0,1,0,0])))+'%,0)';
  // Finish the nearest legible composition if scrolling pauses. Nothing
  // writes to scrollTop here, and reversing direction rewinds the same masks.
  const resting=still&&position===target;
  const edge=Math.min(fraction,1-fraction);
- const rest=edge<.29?Math.round(position):i+.5;
+ // Leave the central part of the orbit clear of text on wide screens.
+ const rest=compact.matches||edge<.32?next:i+.5;
  // When a finger starts moving again, never scrub backwards to catch up
  // with a finished reveal. Wait until the physical scroll passes it.
  const forward=position>previous||position===previous&&target>position;
@@ -112,13 +112,11 @@ function compose(immediate=false,now=performance.now()){
   printPosition+=(goal-printPosition)*(1-Math.exp(-delta/(resting?99:18)));
   moving=true;
  }
- const chapter=Math.min(views.length-2,Math.floor(printPosition));
- spread(chapter,printPosition-chapter);
  sections.forEach((section,k)=>{
   const d=printPosition-k;
-  const show=reduceMotion.matches?next===k:Math.abs(d)<.405;
+  const show=reduceMotion.matches?next===k:Math.abs(d)<.46;
   if(!show&&section.style.visibility==='hidden')return;
-  const progress=reduceMotion.matches?0:clamp01((Math.abs(d)-.075)/.33);
+  const progress=reduceMotion.matches?0:clamp01((Math.abs(d)-.10)/.36);
   if(show)rolls[k](progress*Math.sign(d));
   section.style.visibility=show?'visible':'hidden';
   section.inert=!show||progress>.25;
@@ -351,50 +349,6 @@ const rolls=sections.map(section=>{
  };
 });
 
-// The space between sections is a typographic spread, behind the actual
-// computer. Each glyph shares the scroll clock with the text masks.
-const titles=all('nav [data-code]').map(label=>{
- const band=document.createElement('div');
- band.className='chapter';
- band.setAttribute('aria-hidden','true');
- const name=label.textContent.toUpperCase();
- const letters=Array.from(name,(char,j)=>{
-  const glyph=document.createElement('span');
-  glyph.textContent=char;
-  if(['КТ','НТ','СТ'].includes(name.slice(j,j+2)))glyph.style.paddingRight='.102em';
-  band.append(glyph);
-  return glyph;
- });
- wash.after(band);
- return {band,letters};
-});
-function fitTitles(){
- for(const {band} of titles){
-  const width=innerWidth-2*parseFloat(getComputedStyle($('header')).left);
-  const height=Math.min(innerHeight*.245,width*.21);
-  band.style.transform='scale('+width/band.offsetWidth+','+height/band.offsetHeight+')';
- }
-}
-document.fonts.ready.then(fitTitles);
-function spread(index,fraction){
- titles.forEach(({band,letters},i)=>{
-  const show=!reduceMotion.matches&&i===index&&fraction>.275&&fraction<.725;
-  if(!show){
-   if(band.style.visibility!=='hidden')band.style.visibility='hidden';
-   return;
-  }
-  band.style.visibility='visible';
-  letters.forEach((glyph,j)=>{
-   const x=j/(letters.length-1);
-   const delay=(i===1?1-x:x)*.09;
-   const enter=ease((fraction-.275-delay)/.125);
-   const leave=ease((fraction-.51-delay)/.125);
-   const y=1-enter-leave;
-   const bend=Math.sin(Math.PI*y);
-   glyph.style.transform='translate3d(0,'+(y*118)+'%,0) scaleY('+(1+.68*Math.abs(bend))+') skewX('+(-bend*5)+'deg)';
-  });
- });
-}
 // Retain the same project demos on browsers without hardware acceleration.
 function fallback(){
  if(document.body.classList.contains('no-gl'))return;
